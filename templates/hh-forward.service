@@ -1,0 +1,15 @@
+[Unit]
+Description=Hosthatch Tailscale SSH forwarding
+Wants=network-online.target tailscaled.service
+After=network-online.target tailscaled.service
+StartLimitIntervalSec=0
+[Service]
+ExecStartPre=/usr/bin/install -d -m755 /run/sshd
+ExecStart=/usr/sbin/sshd -D -e -f /etc/hosthatch-nodes/sshd_config
+Restart=on-failure
+RestartSec=10
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,24 @@
+[Unit]
+Description=Clash subscription snapshots and telemetry API
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=clashsub
+Group=clashsub
+RuntimeDirectory=clash-sub-api
+WorkingDirectory=/opt/clash-sub-api
+Environment=CLASH_BIND=127.0.0.1
+ExecStart=/usr/bin/python3 /opt/clash-sub-api/remote_server.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictAddressFamilies=AF_INET AF_UNIX
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

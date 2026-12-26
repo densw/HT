@@ -1,0 +1,18 @@
+[Unit]
+Description=Hosthatch REALITY
+Wants=network-online.target tailscaled.service
+After=network-online.target tailscaled.service
+StartLimitIntervalSec=0
+[Service]
+User=hh-node
+StateDirectory=hh-reality
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+ExecStart=/opt/hh-nodes/mihomo -d /var/lib/hh-reality -f /etc/hosthatch-nodes/reality.json
+Restart=on-failure
+RestartSec=10
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+[Install]
+WantedBy=multi-user.target

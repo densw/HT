@@ -1,0 +1,8 @@
+[Unit]
+Description=Check Hosthatch IP certificate twice a day
+[Timer]
+OnCalendar=*-*-* 03,15:15:00
+RandomizedDelaySec=30min
+Persistent=true
+[Install]
+WantedBy=timers.target

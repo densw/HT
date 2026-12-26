@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.env*
+*.cred
+*.key
+*.pem
+site.json
+snapshot.json
+links.txt
+generated/
+binaries/

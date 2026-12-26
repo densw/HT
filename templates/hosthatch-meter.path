@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh HostHatch billing on dashboard request
+After=clash-sub-api.service
+[Path]
+PathChanged=/run/clash-sub-api/refresh
+Unit=hosthatch-meter.service
+[Install]
+WantedBy=multi-user.target

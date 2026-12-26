@@ -1,0 +1,17 @@
+[Unit]
+Description=Hosthatch Hysteria2 IPv%i
+Wants=network-online.target tailscaled.service
+After=network-online.target tailscaled.service
+StartLimitIntervalSec=0
+[Service]
+User=hh-node
+WorkingDirectory=/var/lib/hh-hy%i
+StateDirectory=hh-hy%i
+ExecStart=/opt/hh-nodes/hysteria server --config /etc/hosthatch-nodes/hy%i.yaml
+Restart=on-failure
+RestartSec=10
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+[Install]
+WantedBy=multi-user.target

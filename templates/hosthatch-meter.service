@@ -1,0 +1,17 @@
+[Unit]
+Description=HostHatch console bandwidth collection
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=hhmeter
+StateDirectory=hosthatch-meter
+StateDirectoryMode=0755
+LoadCredentialEncrypted=hosthatch:/etc/credstore.encrypted/hosthatch
+ExecStart=/usr/bin/python3 -B /opt/clash-sub-api/hosthatch_collect.py
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+TimeoutStartSec=60

@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="referrer" content="no-referrer"><title>Hosthatch · 服务面板</title><meta name="theme-color" content="#245bdb"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Crect width=%2740%27 height=%2740%27 rx=%2710%27 fill=%27%23245bdb%27/%3E%3Ctext x=%2720%27 y=%2729%27 text-anchor=%27middle%27 font-family=%27Arial%27 font-size=%2728%27 font-weight=%27700%27 fill=%27white%27%3EH%3C/text%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hosthatch">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<style>
+:root{--bg:#f4f7fc;--paper:#fff;--ink:#172b4d;--muted:#62718a;--blue:#245bdb;--soft:#e8effd;--line:#e2e9f3;--green:#177c68}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;-webkit-font-smoothing:antialiased}button,input,select{font:inherit}button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}a{color:var(--blue);text-decoration:none}:focus-visible{outline:3px solid #82a9ff;outline-offset:3px}button,.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;min-height:44px;padding:9px 15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}.primary{background:var(--blue);border-color:var(--blue);color:#fff}.wrap{max-width:1280px;margin:auto;padding:0 28px}header{border-bottom:1px solid var(--line);background:var(--paper)}.top{height:68px;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:12px}.mark{width:34px;height:34px;border-radius:10px;background:var(--blue);display:grid;place-items:center;color:#fff;font:700 24px "Segoe UI",sans-serif}.brand strong{font:700 22px "Segoe UI",sans-serif;letter-spacing:-.7px}.brand small{margin-left:14px;color:var(--muted);font-size:13px}.online{font-size:12px;color:var(--green);display:flex;align-items:center;gap:7px;background:#edf7f3;border-radius:20px;padding:5px 11px}.dot{width:7px;height:7px;border-radius:50%;background:var(--green)}main{padding-bottom:48px}.intro{padding:24px 0 20px;display:flex;justify-content:space-between;align-items:center;gap:18px}h1{font-size:23px;line-height:1.35;margin:0 0 6px;letter-spacing:-.5px}h2{font-size:18px;line-height:1.4;margin:0}p{margin:0}.muted{color:var(--muted)}.small{font-size:12px}.actions{display:flex;gap:10px;flex-wrap:wrap}.hero{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}.card{background:var(--paper);border:1px solid var(--line);border-radius:14px}.quota{padding:21px 24px}.card-label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted)}.tag{display:inline-flex;padding:4px 9px;border-radius:6px;background:var(--soft);color:var(--blue);font-size:11px;white-space:nowrap}.amount{display:flex;align-items:baseline;gap:8px;margin:10px 0 14px}.big{font:650 52px/1.12 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-2px}.unit{font-size:15px;font-weight:600}.denom{font-size:15px;color:var(--muted);margin-left:5px}.ticks{display:flex;gap:4px;height:14px;margin-bottom:9px}.tick{flex:1;background:var(--soft);border-radius:2px}.tick.used{background:var(--blue)}.meter-label{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}.quota-note{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--muted)}.expiry{padding:21px 24px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}.date{font:650 32px/1.2 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;margin:16px 0 7px;letter-spacing:-1px;position:relative}.expiry-foot{border-top:1px solid var(--line);padding-top:12px;margin-top:18px;display:flex;justify-content:space-between;color:var(--muted);font-size:12px}.days{color:var(--green);font-weight:600}.traffic{margin:16px 0 23px;display:grid;grid-template-columns:1.35fr 1fr 1fr 1.2fr;align-items:center;padding:17px 22px;gap:20px}.traffic-label{font-weight:600}.live-badge{display:inline-flex;align-items:center;gap:6px;color:var(--green);font-size:11px;margin-left:8px}.metric{border-left:1px solid var(--line);padding-left:24px}.metric label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}.metric strong{font:600 23px "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.5px}.metric small{font-size:11px;color:var(--muted)}.section-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:20px}.tab{border:0;border-radius:0;background:transparent;min-height:48px;padding:8px 0 14px;color:var(--muted);font-weight:500;position:relative}.tab.active{color:var(--blue)}.tab.active:after{content:"";height:3px;border-radius:3px;background:var(--blue);position:absolute;bottom:-1px;left:0;right:0}.count{background:var(--soft);font-size:11px;padding:2px 6px;border-radius:5px;margin-left:6px}.tools{display:flex;gap:10px;margin:0 0 18px;align-items:center}.search{position:relative;flex:1;max-width:460px}input,select{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:10px 13px;width:100%}input[type=search]{padding-left:37px}.search svg{position:absolute;top:14px;left:13px;color:var(--muted)}select{width:auto;max-width:210px}.result{margin-left:auto;color:var(--muted);font-size:12px}.nodes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.node{padding:18px;border-radius:12px;min-width:0}.node-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}.protocol-icon{width:38px;height:38px;background:var(--soft);border-radius:11px;display:grid;place-items:center;font-size:19px}.protocol-icon.hy{background:#e7f5f0}.protocol-icon.ssh{background:#f0eefd}.node-type{font-size:10px;letter-spacing:.8px;color:var(--muted);font-weight:600}.node h3{margin:0 0 4px;font-size:15px}.node-sub{font-size:12px;color:var(--muted)}.node-bottom{display:flex;justify-content:space-between;margin-top:15px;padding-top:11px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}.node-bottom span:last-child{color:var(--blue)}.notice{font-size:12px;color:var(--muted);padding:16px 0 24px}.group{padding:17px 20px;margin-top:10px}.group summary{cursor:pointer;font-weight:600;min-height:28px;line-height:28px}.group summary span{float:right;font-size:12px;font-weight:400;color:var(--muted)}.group-body{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);margin-top:13px;padding-top:15px}.chip{font-size:11px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 9px;overflow-wrap:anywhere}.rule-stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.rule-stat{padding:5px 9px;font:11px Consolas,monospace;background:var(--soft);color:var(--blue);border-radius:6px}.rules{overflow:hidden}.rule-row{display:grid;grid-template-columns:42px 145px minmax(0,1fr) 100px;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);font-size:12px;align-items:start}.rule-row:last-child{border:0}.rule-header{background:#f8faff;font-size:11px;color:var(--muted)}.rule-num{color:#8c98aa;font-family:Consolas,monospace}.rule-value{font-family:Consolas,"Microsoft YaHei",monospace;overflow-wrap:anywhere}.rule-type{font-size:10px;color:var(--blue);padding-top:2px}.target{font-size:11px;overflow-wrap:anywhere}.pager{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:18px 0}.pager p{font-size:12px;color:var(--muted)}.pager button{font-size:12px;min-height:44px;padding:8px 12px}[hidden]{display:none!important}.empty{padding:40px;text-align:center;color:var(--muted)}footer{border-top:1px solid var(--line);padding-top:20px;margin-top:32px;display:flex;justify-content:space-between;gap:14px;color:var(--muted);font-size:11px}.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);padding:12px 20px;background:var(--ink);color:#fff;border-radius:12px;box-shadow:0 8px 30px #172b4d22;z-index:5;max-width:90vw;font-size:13px}.error{padding:20px;background:#fff0f0;border:1px solid #efcece;border-radius:14px;color:#963d3d;margin-bottom:20px}.copy-fallback{margin:0 0 20px}.copy-fallback input{font:12px Consolas,monospace}
+@media(max-width:900px){.nodes{grid-template-columns:repeat(2,minmax(0,1fr))}.traffic{grid-template-columns:1fr 1fr}.traffic>div:first-child{grid-column:1/-1}.metric{border:0;padding:0}.metric:last-child{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px}.hero{grid-template-columns:1.2fr 1fr}.quota,.expiry{padding:21px}.big{font-size:48px}.date{font-size:30px}.brand small{display:none}}@media(max-width:600px){.wrap{padding:0 18px}.top{height:64px}.brand strong{font-size:21px}.mark{width:34px;height:34px;font-size:24px;border-radius:10px}.online{font-size:11px;padding:4px 8px}.intro{padding:20px 0 16px;display:block}h1{font-size:22px}.intro .muted{font-size:12px}.actions{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.actions .primary{grid-column:1/-1}.hero{grid-template-columns:1fr;gap:12px}.quota{padding:20px}.big{font-size:48px}.quota-note{font-size:12px;flex-wrap:wrap;gap:4px}.expiry{padding:20px}.date{font-size:29px;margin-top:12px}.expiry-foot{margin-top:18px;padding-top:13px}.traffic{margin:12px 0 20px;padding:18px 20px;gap:14px}.metric strong{font-size:23px}.tabs{gap:24px;margin-bottom:20px}.tab{font-size:14px;min-height:48px}.section-head{margin-bottom:15px}.section-head .small{font-size:11px;max-width:60%;text-align:right}.tools{flex-wrap:wrap;gap:8px}.search{flex-basis:100%;max-width:none}select{flex:1;font-size:12px;max-width:none}.result{font-size:11px}.nodes{grid-template-columns:1fr}.node{padding:18px}.node-top{margin-bottom:14px}.node-bottom{margin-top:16px}.rule-row{grid-template-columns:26px minmax(0,1fr) 74px;gap:8px;padding:13px 12px}.rule-type{grid-column:2}.rule-value{grid-column:2}.rule-row:not(.rule-header) .rule-num{grid-row:span 2}.rule-row:not(.rule-header) .target{grid-column:3;grid-row:span 2}.rule-header .rule-type{display:none}.rule-header .rule-value{grid-column:2}.rule-header .target{grid-column:3}.group{padding:14px 16px}.group summary span{font-size:11px}footer{display:block;line-height:2}.ticks{gap:3px}.pager .actions{display:flex;margin:0}.notice{font-size:11px}}@media(prefers-reduced-motion:no-preference){button,.btn{transition:background .15s}button:hover:not(:disabled),.btn:hover{filter:brightness(.97)}.node:hover{border-color:#b7cbee}}
+#addHome{color:var(--blue);background:var(--soft);border:none;gap:6px;font-size:13px;padding:0 12px;min-height:44px;align-items:center}
+#addHome:not([hidden]){display:inline-flex}
+.homeHeading{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+@media(min-width:601px){.intro:has(#addHome:not([hidden])){flex-wrap:wrap;gap:12px}}
+#homeGuide{border:0;border-radius:24px;color:var(--ink);width:min(420px,calc(100% - 24px));max-height:90vh;padding:24px;margin:auto auto max(12px,env(safe-area-inset-bottom));background:white;box-shadow:0 12px 48px #13275029}
+#homeGuide::backdrop{background:#0e214a66}
+#homeGuide h2{display:flex;align-items:center;gap:12px;font-size:19px}
+#homeGuide img{border-radius:11px}
+#homeGuide ol{list-style:none;counter-reset:step;margin:20px 0;padding:0}
+#homeGuide li{display:flex;gap:12px;align-items:flex-start;margin:15px 0;font-size:15px;line-height:1.65}
+#homeGuide li:before{counter-increment:step;content:counter(step);background:var(--soft);color:var(--blue);width:25px;height:25px;border-radius:50%;text-align:center;flex:none;font-weight:700}
+#homeGuide p{font-size:13px;line-height:1.6;color:var(--muted);margin:14px 0 20px}
+#homeGuide button{width:100%;min-height:46px}
+#homeGuide svg{vertical-align:-3px;color:var(--blue)}
+body:has(#homeGuide[open]){overflow:hidden}
+#speed{color:var(--ink);background:var(--paper);border:0;border-radius:20px;margin:auto;padding:24px;width:min(530px,calc(100% - 24px));max-height:92vh;max-height:92dvh;box-shadow:0 18px 65px #0a214435;overscroll-behavior:contain}
+#speed::backdrop{background:#10264a70;backdrop-filter:blur(3px)}
+body:has(#speed[open]){overflow:hidden}
+.speedTop,.speedFoot,.speedLine{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.speedTop h2{font-size:22px}
+.speedTop p,#speedNote,#speedState,.routeNote{font-size:12px;color:var(--muted);line-height:1.6}
+#speedClose{font-size:24px;min-width:44px;height:44px;padding:0;background:var(--bg);border:0;border-radius:50%}
+.speedRow{border-bottom:1px solid var(--line);padding:15px 0}
+.speedLine strong{font-size:15px}
+.speedLine button{color:var(--blue);background:var(--soft);border:0;min-width:66px;min-height:38px}
+.speedStats{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.speedStats span{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+.speedStats b{font-variant-numeric:tabular-nums;font-size:24px;color:var(--ink);letter-spacing:-.6px;line-height:1.25}
+.speedStats span:first-child b{color:var(--blue)}
+.speedStats span:last-child b{color:var(--green)}
+.speedRow[data-active] strong{color:var(--blue)}
+.speedRow[data-warn] .routeNote{color:#9b5009}
+#speedNote{margin:15px 0 18px}
+#runSpeed{flex:none;min-height:44px}
+#speedOpen{gap:6px;color:var(--blue)}
+@media(max-width:600px){.intro .actions .primary{grid-column:auto}.intro .actions>*{min-width:0;padding:0 6px}#speed{padding:18px;border-radius:17px}.speedRow{padding:12px 0}.speedStats b{font-size:21px}.speedStats span{gap:5px}.speedTop h2{font-size:20px}.speedLine button{min-height:40px}.speedStats{gap:5px}}
+#tailOpen{margin-left:auto;margin-right:18px;color:var(--ink);gap:9px;min-height:40px}
+#tailOpen svg{fill:currentColor}#tailOpen svg g{opacity:.27}
+#tailPanel{margin:auto;border:0;border-radius:20px;width:min(510px,94vw);max-height:92vh;overflow:auto;background:white;color:var(--ink);padding:25px;box-shadow:0 20px 90px #172b4d28}
+#tailPanel::backdrop{background:#10264a70;backdrop-filter:blur(3px)}
+#tailPanel p{font-size:13px;line-height:1.65;margin:5px 0 12px;color:var(--muted)}
+#tailClose{font-size:24px;border:0;background:var(--bg);border-radius:50%;padding:0;width:44px}
+.tailBox,#tailCmd{display:flex;align-items:center;gap:14px;justify-content:space-between;background:var(--bg);padding:13px 16px;border-radius:12px;font-size:13px;line-height:1.65}
+.tailBox small,.tailBox code{display:block}.tailBox small{color:var(--muted)}.tailBox code{text-align:right;overflow-wrap:anywhere}
+.tailStep{margin-top:20px}.tailStep+.tailStep{border-top:1px solid var(--line);padding-top:18px}
+.tailTabs{display:flex;gap:5px}.tailTabs button,#tailCopy{min-height:34px;font-size:13px;padding:0 12px}
+.tailTabs [aria-pressed=true]{background:var(--soft);color:var(--blue);border-color:var(--soft)}
+#tailCmd{margin:10px 0;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+#tailCopy{flex:none;color:var(--blue)}
+#tailGet{width:100%;color:var(--blue)}
+#tailPanel #tailStatus{font-size:12px;margin:12px 0 0}
+#tailOpen[hidden]{display:none}
+@media(max-width:680px){#tailOpen{font-size:12px;margin-right:6px;padding:0 8px}.top:has(#tailOpen:not([hidden])) .online{display:none}}
+</style></head><body>
+<header><div class="wrap top"><a class="brand" href="#" aria-label="Hosthatch 服务面板"><span class="mark" aria-hidden="true">H</span><strong>Hosthatch</strong><small>服务面板</small></a><button id="tailOpen" hidden aria-haspopup="dialog"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><g><circle cx="4" cy="4" r="3"/><circle cx="12" cy="4" r="3"/><circle cx="20" cy="4" r="3"/><circle cx="4" cy="20" r="3"/><circle cx="20" cy="20" r="3"/></g><circle cx="4" cy="12" r="3"/><circle cx="12" cy="12" r="3"/><circle cx="20" cy="12" r="3"/><circle cx="12" cy="20" r="3"/></svg>Tailscale 配置</button><div class="online" role="status"><span class="dot" id="statusDot"></span><span id="serviceStatus">正在连接</span></div></div></header>
+<main class="wrap"><div class="intro"><div class="homeHeading"><div><h1>服务概览</h1><p class="muted">Hosthatch · 日本东京</p></div>
+<button hidden id="addHome" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 12h10M12 7v10"/></svg>添加到主屏幕</button></div><div class="actions"><button class="primary" id="copy">复制订阅地址</button><button id="speedOpen" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 19a10 10 0 1 1 18 0H3Z M12 14l5-6"/><circle cx="12" cy="14" r="1.5"/></svg>测速</button><a class="btn" id="download" download="Hosthatch.yaml">下载配置</a><button id="refresh">↻ 刷新</button></div></div>
+<div id="error" class="error" role="alert" hidden></div><div id="copyFallback" class="copy-fallback" hidden><label for="subscriptionUrl">长按或选择后复制订阅地址</label><input id="subscriptionUrl" readonly></div>
+<div class="hero"><section class="card quota" aria-labelledby="quotaTitle"><div class="card-label"><span id="quotaTitle">本期套餐用量</span><span class="tag" id="meterStatus">同步中</span></div><div class="amount"><strong class="big" id="used">—</strong><span class="unit">GB</span><span class="denom">/ <span id="total">—</span></span></div><div class="ticks" id="ticks" role="progressbar" aria-label="套餐已用比例" aria-valuemin="0" aria-valuemax="100"></div><div class="meter-label"><span id="percent">正在读取用量</span><span id="remaining">—</span></div><div class="quota-note"><span>HostHatch 控制台 · 打开页面同步一次，每小时自动同步</span><span id="quotaUpdated">—</span></div></section>
+<section class="card expiry" aria-labelledby="expiryTitle"><div><div class="card-label"><span id="expiryTitle">套餐到期时间</span><span class="tag" id="expiryBadge">读取中</span></div><div class="date" id="expiryDate">—</div><p class="muted small">下次付款日 · 北京时间当日结束</p></div><div class="expiry-foot"><span class="days" id="days">—</span><span>Hosthatch · 东京</span></div></section></div>
+<section class="card traffic" aria-label="服务器实时流量"><div><p class="traffic-label">服务器实时流量 <span class="live-badge"><span class="dot"></span><span id="live">每 2 秒刷新</span></span></p><p class="small muted" style="margin-top:5px">整机默认网卡 · 与套餐用量分开统计</p></div><div class="metric"><label>↑ 上传速率</label><strong id="up">—</strong></div><div class="metric"><label>↓ 下载速率</label><strong id="down">—</strong></div><div class="metric"><label>网卡累计上传 / 下载</label><p id="nicTotal" class="small">—</p><small>自网卡初始化累计</small></div></section>
+<nav class="tabs" aria-label="配置分类" role="tablist"><button class="tab active" role="tab" aria-selected="true" aria-controls="nodesPanel" id="nodesTab">节点 <span class="count" id="nodeCount">—</span></button><button class="tab" role="tab" aria-selected="false" aria-controls="rulesPanel" id="rulesTab" tabindex="-1">分流规则 <span class="count" id="ruleCount">—</span></button></nav>
+<section id="nodesPanel" role="tabpanel" aria-labelledby="nodesTab"><div class="section-head"><h2>东京节点</h2><span class="muted small">公网 / Tailscale · IPv4 / IPv6</span></div><div class="tools"><div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" id="nodeSearch" placeholder="搜索节点、协议或连接方式" aria-label="搜索节点"></div><select id="protocol" aria-label="筛选节点协议"><option value="">全部协议</option><option value="vless">REALITY</option><option value="hysteria2">Hysteria2</option><option value="ssh">SSH</option></select><span class="result" id="nodeResult"></span></div><div class="nodes" id="nodes"></div><p class="notice">🔐 REALITY　 ⚡ Hysteria2　 🛡️ SSH　 · 节点为配置清单，未执行连通性测速。</p><div class="section-head"><h2>策略组</h2><span class="muted small">展开查看可选节点与分流去向</span></div><div id="groups"></div></section>
+<section id="rulesPanel" role="tabpanel" aria-labelledby="rulesTab" hidden><div class="section-head"><h2>分流规则</h2><span class="muted small">从上到下匹配 · 首条命中生效</span></div><div class="rule-stats" id="ruleStats"></div><div class="tools"><div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" id="ruleSearch" placeholder="搜索域名、IP 或策略组" aria-label="搜索规则"></div><select id="ruleType" aria-label="筛选规则类型"><option value="">全部类型</option></select><span class="result" id="ruleResult"></span></div><div class="card rules" id="rules"></div><div class="pager"><p id="pageInfo"></p><div class="actions"><button id="prev">← 上一页</button><button id="next">下一页 →</button></div></div></section>
+<footer><span>Hosthatch · 东京服务面板 / 套餐按控制台单位估算 · 网卡按二进制计量</span><span id="configTime">配置载入中</span></footer></main><div class="toast" id="toast" role="status" hidden></div>
+<dialog id="tailPanel" aria-labelledby="tailTitle">
+<div class="speedTop"><div><h2 id="tailTitle">Tailscale 登录与配置</h2><p class="muted">连接这台电脑与日本 VPS</p></div><button id="tailClose" aria-label="关闭">×</button></div>
+<div class="tailBox"><div><b>东京 VPS</b><small>目标设备</small></div><div><code>__TAIL4__</code><code>__TAIL6__</code></div></div>
+<div class="tailStep"><b>Clash Verge 内置连接</b><p>导入内置订阅，测试一个 Tailscale 节点。在 Clash 的信息日志中打开 Tailscale 登录链接，授权这台设备。SSH 转发需单独授权。</p>
+<div class="tailTabs"><button class="primary" id="tailSub">复制内置订阅</button><button id="publicSub">复制公网订阅</button></div>
+<input id="tailUrl" aria-label="订阅链接" hidden readonly style="width:100%;margin-top:10px"></div>
+<div class="tailStep"><b>使用系统 Tailscale 客户端</b><p>登录与 VPS 相同的 Tailscale 网络。首次使用请先<a href="https://tailscale.com/download" target="_blank" rel="noopener noreferrer">安装官方客户端</a>。</p>
+<a class="btn primary" href="http://100.100.100.100/" target="_blank" rel="noopener noreferrer">打开本机 Tailscale ↗</a></div>
+<div class="tailStep"><b>桌面助手</b><p>本机页面打不开时，可运行桌面助手。选 1 登录，选 3 检查与 VPS 的连接。授权在官方页面完成。</p>
+<div class="tailTabs"><button id="tailWin">Windows</button><button id="tailMac">macOS</button></div>
+<div id="tailCmd"><code id="tailText"></code><button id="tailCopy">复制命令</button></div>
+<button id="tailGet">下载桌面助手</button></div>
+<p class="muted" id="tailStatus" role="status">请先下载助手，再复制命令到终端运行。无需在面板填写账户或密钥。</p>
+</dialog>
+<dialog id="speed" aria-labelledby="speedTitle">
+<div class="speedTop"><div><h2 id="speedTitle">网络测速</h2><p class="muted">下载与上传 · Mbps</p></div><button id="speedClose" aria-label="关闭测速">×</button></div>
+<div id="speedRows"></div>
+<p id="speedNote">外网测速使用 Cloudflare。请先连接 VPN，浏览器会沿当前网络访问。全部测试最多传输约 38 MiB，经代理时可能双向计费。</p>
+<div class="speedFoot"><span id="speedState" role="status">选择一条线路或全部测速</span><button class="primary" id="runSpeed">全部测速</button></div>
+</dialog>
+<dialog id="homeGuide" aria-labelledby="homeTitle">
+<h2 id="homeTitle"><img src="/apple-touch-icon.png" width="42" height="42" alt="">添加到主屏幕</h2>
+<ol id="iosSteps">
+<li><span>在 Safari 中轻点 <svg width="18" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M7 9H4v13h16V9h-3M12 15V2m-5 5 5-5 5 5"/></svg> <b>分享</b>。如果没看到，先点「···」更多。</span></li>
+<li><span>向下滚动，选择<b>「添加到主屏幕」</b>。找不到时，点「编辑操作」添加这个选项。</span></li>
+<li><span>保留名称 <b>Hosthatch</b>，如有「作为网页 App 打开」选项，请开启，然后点「添加」。</span></li>
+</ol>
+<ol id="androidSteps" hidden>
+<li><span>用 Chrome 打开此页，点右上角的 <b>⋮</b> 菜单。</span></li>
+<li><span>选择<b>「添加到主屏幕」</b>，再选「创建快捷方式」或「安装」。</span></li>
+<li><span>确认名称为 <b>Hosthatch</b>，按提示完成添加。</span></li>
+</ol>
+<p>主屏幕图标可直接打开你的私人面板，请只在个人设备上添加。</p>
+<form method="dialog"><button class="primary">知道了</button></form>
+</dialog>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),token=new URLSearchParams(location.search).get('token')||'',sub=location.origin+'/subscription?token='+encodeURIComponent(token);
+function setupDesktop(){
+  if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))return;
+  const open=$('#tailOpen'),panel=$('#tailPanel'),msg=$('#tailStatus'),cmd=$('#tailText');
+  let os;
+  const select=mode=>{
+    os=mode;
+    $('#tailWin').setAttribute('aria-pressed',String(os==='windows'));
+    $('#tailMac').setAttribute('aria-pressed',String(os==='mac'));
+    $('#tailGet').textContent='下载 '+(os==='windows'?'Windows':'macOS')+' 桌面助手';
+    cmd.textContent=os==='windows'?'powershell.exe -NoProfile -File "$HOME\\Downloads\\Hosthatch-Tailscale.ps1"':'/bin/bash "$HOME/Downloads/Hosthatch-Tailscale.command"';
+    msg.textContent='请先下载助手，再在 '+(os==='windows'?'PowerShell':'终端')+' 运行命令。若下载目录不同，请替换路径。';
+  };
+  select(/Mac/i.test(navigator.platform)?'mac':'windows');
+  open.hidden=false;
+  open.onclick=()=>panel.showModal();
+  $('#tailClose').onclick=()=>panel.close();
+  $('#tailWin').onclick=()=>select('windows');
+  $('#tailMac').onclick=()=>select('mac');
+  for(const [id,mode] of [['tailSub','tail'],['publicSub','public']]){
+    $('#'+id).onclick=async()=>{
+      const field=$('#tailUrl'),link=sub+'&client='+mode;
+      field.hidden=true;
+      try{await navigator.clipboard.writeText(link);$('#'+id).textContent='已复制 ✓';setTimeout(()=>$('#'+id).textContent=mode==='tail'?'复制内置订阅':'复制公网订阅',1700)}
+      catch{field.value=link;field.hidden=false;field.select()}
+    };
+  }
+  $('#tailCopy').onclick=async()=>{try{await navigator.clipboard.writeText(cmd.textContent);msg.textContent='命令已复制。请在电脑上运行，按提示完成登录。'}catch{msg.textContent='请选中上方命令手动复制。'}};
+  $('#tailGet').onclick=async()=>{
+    const mode=os;
+    try{
+      const r=await fetch('/desktop/'+mode,{headers:{Authorization:'Bearer '+token},cache:'no-store',redirect:'error'});
+      if(!r.ok)throw Error();
+      const url=URL.createObjectURL(await r.blob()),link=document.createElement('a');
+      link.href=url;link.download='Hosthatch-Tailscale.'+(mode==='windows'?'ps1':'command');
+      document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+      msg.textContent='下载后可先检查脚本内容。若系统限制脚本，可在已安装客户端的终端运行 tailscale login。';
+    }catch{msg.textContent='下载失败，请确认面板链接有效后重试。'}
+  };
+}
+setupDesktop();
+function setupSpeed(){
+  const dialog=$('#speed'), run=$('#runSpeed'), state=$('#speedState');
+  const routes=[
+    ['本机 → 外网','当前 VPN 或浏览器出口 · Cloudflare'],
+    ['本机 → 日本 VPS','面板公网地址 · HTTPS'],
+    ['日本 VPS → 外网','服务器直测 · Cloudflare']
+  ];
+  let active=null;
+  const rows=routes.map(([title,note],index)=>{
+    const row=el('section','speedRow'),line=el('div','speedLine'),head=el('div'),button=el('button','','测速');
+    const hint=el('p','routeNote',note),stats=el('div','speedStats');
+    head.append(el('strong','',title),hint);
+    button.setAttribute('aria-label','测速 '+title);
+    button.onclick=()=>start([index]);
+    line.append(head,button);
+    const values=['↓ 下载','↑ 上传'].map(label=>{
+      const entry=el('span','',label),v=el('b','','—');
+      entry.append(v);stats.append(entry);return v;
+    });
+    row.append(line,stats);$('#speedRows').append(row);
+    return {row,button,hint,values};
+  });
+  const cloud='https://speed.cloudflare.com';
+  const MiB=1048576;
+  async function sample(index,dir,signal,small=false){
+    const upload=dir==='up',warm=dir==='warm',size=warm?65536:small?262144:(upload?2:4)*MiB;
+    const local=index===1,remote=index===2;
+    const action=remote?'wan-'+dir:warm?'warm':small?(upload?'send':'small'):upload?'upload':'download';
+    const target=index===0?cloud+(upload?'/__up':'/__down?bytes='+size+'&t='+Date.now()):'/api/speed/'+action;
+    const opts={method:index===0&&!upload?'GET':'POST',cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal};
+    if(local||remote)opts.headers={Authorization:'Bearer '+token};
+    if(upload&&!remote){
+      const buf=new Uint8Array(size);
+      for(let j=0;j<size;j+=65536)crypto.getRandomValues(buf.subarray(j,j+65536));
+      opts.body=buf;
+    }
+    const t=performance.now();
+    const r=await fetch(target,opts);
+    if(!r.ok)throw Error(r.status===429?'测速频繁，请稍后重试':'请求失败');
+    if(remote){
+      const d=await r.json();
+      if(!(d.mbps>0))throw Error();
+      return {mbps:d.mbps};
+    }
+    let n;
+    if(upload&&local)n=(await r.json()).bytes;
+    else{
+      const body=await r.arrayBuffer();
+      n=upload?Number(r.headers.get('cf-meta-upload-bytes')):body.byteLength;
+    }
+    const elapsed=performance.now()-t;
+    if(n!==size||elapsed<=0)throw Error('传输未完成');
+    return {elapsed,n,ip:r.headers.get('cf-meta-ip')};
+  }
+  async function measure(index,dir,controller){
+    const {signal}=controller;
+    const timer=setTimeout(()=>controller.abort(),30000);
+    try{
+      if(index===2)return (await sample(index,dir,signal)).mbps;
+      let bytes=0,ms=0;
+      for(let j=0;j<3;j++){
+        if(ms>3800)break;
+        const small=j===0||bytes/ms<650;
+        const d=await sample(index,dir,signal,small);
+        if(index===0&&dir==='down'){
+          const same=['__PUBLIC4__','__PUBLIC6__'].includes(d.ip);
+          rows[0].hint.textContent=same?'下载出口匹配日本 VPS':'未确认日本 VPS 出口 · 当前网络';
+          rows[0].row.toggleAttribute('data-warn',!same);
+        }
+        bytes+=d.n;ms+=d.elapsed;
+      }
+      return bytes*8/(1000*ms);
+    }finally{clearTimeout(timer)}
+  }
+  async function start(ids){
+    if(active)return;
+    const job={stop:false};active=job;
+    rows.forEach(r=>r.button.disabled=true);
+    ids.forEach(i=>{rows[i].values.forEach(v=>v.textContent='—');rows[i].hint.textContent=routes[i][1];rows[i].row.removeAttribute('data-warn')});
+    run.textContent='停止测速';
+    let failed=0;
+    try{
+      for(const i of ids){
+        if(job.stop)break;
+        const {row,values,hint}=rows[i];
+        row.setAttribute('data-active','');
+        if(i!==2){
+          state.textContent='正在连接测速端点…';
+          job.request=new AbortController();
+          const timer=setTimeout(()=>job.request.abort(),7000);
+          try{await sample(i,'warm',job.request.signal)}catch{}finally{clearTimeout(timer)}
+        }
+        for(const [k,dir] of ['down','up'].entries()){
+          if(job.stop)break;
+          state.textContent=routes[i][0]+' · '+(k?'上传中':'下载中');
+          values[k].textContent='…';
+          job.request=new AbortController();
+          try{
+            const n=await measure(i,dir,job.request);
+            values[k].textContent=n.toFixed(n>=100?1:2);
+          }catch(e){
+            values[k].textContent=job.stop?'—':'失败';
+            if(!job.stop){
+              failed++;row.setAttribute('data-warn','');
+              hint.textContent=String(e?.message).includes('频繁')?e.message:'连接失败或超时，请重试';
+            }
+          }
+        }
+        row.removeAttribute('data-active');
+      }
+    }finally{
+      state.textContent=job.stop?'已停止':(failed?'部分测试失败':'测速完成')+' · '+new Date().toLocaleTimeString('zh-CN');
+      run.textContent='全部测速';active=null;
+      rows.forEach(r=>r.button.disabled=false);
+    }
+  }
+  function stop(){if(active){active.stop=true;active.request?.abort()}}
+  run.onclick=()=>active?stop():start([0,1,2]);
+  $('#speedOpen').onclick=()=>dialog.showModal();
+  $('#speedClose').onclick=()=>dialog.close();
+  dialog.addEventListener('close',stop);
+}
+function setupHomeShortcut(){
+  const ios=/iPhone|iPod|iPad/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const android=/Android/i.test(navigator.userAgent);
+  if(!token||(!ios&&!android))return;
+  const button=$('#addHome'),guide=$('#homeGuide'),mode=matchMedia('(display-mode: standalone)');
+  const update=()=>{button.hidden=mode.matches||!!navigator.standalone};
+  update();
+  mode.addEventListener?.('change',update);
+  $('#iosSteps').hidden=!ios;
+  $('#androidSteps').hidden=ios;
+  let install;
+  if(android)window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();install=event});
+  window.addEventListener('appinstalled',()=>{button.hidden=true;guide.close()});
+  button.onclick=async()=>{
+    if(install){
+      const prompt=install;install=null;
+      try{await prompt.prompt();return}catch{}
+    }
+    guide.showModal();
+  };
+  guide.onclick=e=>{if(e.target===guide&&e.clientY<guide.getBoundingClientRect().top)guide.close()};
+}
+setupHomeShortcut();
+let inventory=null,summary=null,page=1,toastTimer;const pageSize=30;
+const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
+setupSpeed();
+const bytes=n=>!Number.isFinite(n)?'—':n>=2**40?(n/2**40).toFixed(2)+' TB':n>=2**30?(n/2**30).toFixed(2)+' GB':n>=2**20?(n/2**20).toFixed(1)+' MB':(n/1024).toFixed(1)+' KB';
+const nic=n=>bytes(n).replace(/([KMGT])B/,'$1iB');
+const date=(n,full=false)=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',...(full?{hour:'2-digit',minute:'2-digit'}:{})}).format(new Date(n*1000));
+function toast(text){$('#toast').textContent=text;$('#toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').hidden=true,3000)}
+async function get(path){const r=await fetch(path,{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error(r.status===401?'访问令牌无效或缺失，请使用完整的面板链接。':'数据读取失败（HTTP '+r.status+'），请稍后刷新。');return r.json()}
+function quota(){const u=summary.usage,used=u.used_bytes??((u.upload||0)+(u.download||0)),total=u.total,pct=total>0?used/total*100:0;$('#used').textContent=u.reported_used.match(/[0-9.]+/)[0];$('.unit').textContent=u.reported_used.replace(/[0-9.\s]/g,'');$('#total').textContent=u.reported_total;$('#meterStatus').textContent=u.stale?'同步延迟 · 上次数据':'已同步';$('#meterStatus').style.color=u.stale?'#a04b0a':'var(--green)';$('#percent').textContent='已使用 '+pct.toFixed(2)+'%';$('#remaining').textContent='剩余约 '+(u.remaining_bytes/1e9).toLocaleString('zh-CN',{maximumFractionDigits:2})+' GB';$('#ticks').replaceChildren(...Array.from({length:40},(_,i)=>el('span','tick'+(i<Math.round(pct/100*40)?' used':''))));$('#ticks').setAttribute('aria-valuenow',Math.min(Math.max(pct,0),100).toFixed(2));$('#quotaUpdated').textContent='上次成功 '+date(summary.metadata_updated_at,true);$('#expiryDate').textContent=u.expire?date(u.expire):'未提供';const days=u.expire?Math.max(0,Math.ceil((u.expire*1000-Date.now())/86400000)):null;$('#expiryBadge').textContent=days===null?'到期未知':u.expire*1000>Date.now()?'有效期内':'已到期';$('#days').textContent=days===null?'—':u.expire*1000>Date.now()?'还有 '+days+' 天到期':'套餐已到期'}
+function nodes(){const q=$('#nodeSearch').value.trim().toLowerCase(),protocol=$('#protocol').value,data=inventory.nodes.filter(n=>(!protocol||n.type===protocol)&&n.name.toLowerCase().includes(q));$('#nodeResult').textContent=data.length+' / '+inventory.nodes.length+' 个节点';const cards=data.map(n=>{const parts=n.name.split(' · '),kind=n.type==='hysteria2'?'Hysteria2':n.type==='vless'?'REALITY':'SSH',card=el('article','card node'),top=el('div','node-top');top.append(el('span','protocol-icon'+(n.type==='hysteria2'?' hy':n.type==='ssh'?' ssh':''),n.type==='hysteria2'?'⚡':n.type==='ssh'?'🛡️':'🔐'),el('span','node-type',kind.toUpperCase()));const bottom=el('div','node-bottom');bottom.append(el('span','',n.name.includes('Tailscale')?'需连接 Tailscale':'通过公网连接'),el('span','','配置已收录'));card.append(top,el('h3','','东京 · '+kind),el('p','node-sub',parts.slice(2).join(' · ')||n.name),bottom);return card});$('#nodes').replaceChildren(...(cards.length?cards:[el('div','empty','没有匹配的节点，试试其他关键词。')]))}
+function groups(){const labels={Proxy:'默认代理',Domestic:'国内流量',AsianTV:'亚洲流媒体',GlobalTV:'国际流媒体',Others:'其他流量'};$('#groups').replaceChildren(...inventory.groups.map(g=>{const d=el('details','card group'),s=el('summary','',g.name+' · '+(labels[g.name]||'策略组'));s.append(el('span','',(g.proxies||[]).length+' 个选项'));const body=el('div','group-body');for(const name of g.proxies||[])body.append(el('span','chip',name));d.append(s,body);return d}))}
+function rules(){const q=$('#ruleSearch').value.trim().toLowerCase(),type=$('#ruleType').value,filtered=inventory.rules.map((r,i)=>({r,i})).filter(x=>(!type||x.r.split(',')[0]===type)&&x.r.toLowerCase().includes(q)),pages=Math.max(1,Math.ceil(filtered.length/pageSize));page=Math.min(page,pages);$('#ruleResult').textContent='匹配 '+filtered.length+' 条';const header=el('div','rule-row rule-header');for(const [cls,t]of[['rule-num','#'],['rule-type','类型'],['rule-value','匹配内容'],['target','去向']])header.append(el('span',cls,t));const rows=filtered.slice((page-1)*pageSize,page*pageSize).map(({r,i})=>{const p=r.split(','),type=p.shift();if(p[p.length-1]==='no-resolve')p.pop();const target=p.pop()||'—',value=p.join(',')||'所有剩余流量',row=el('div','rule-row');for(const [cls,t]of[['rule-num',String(i+1).padStart(3,'0')],['rule-type',type],['rule-value',value],['target',target]])row.append(el('span',cls,t));return row});$('#rules').replaceChildren(header,...(rows.length?rows:[el('div','empty','没有匹配的规则，试试其他关键词。')]));$('#pageInfo').textContent='第 '+page+' / '+pages+' 页 · 每页 '+pageSize+' 条';$('#prev').disabled=page<=1;$('#next').disabled=page>=pages}
+function tab(which){for(const id of ['nodes','rules']){const active=which===id;$('#'+id+'Panel').hidden=!active;$('#'+id+'Tab').classList.toggle('active',active);$('#'+id+'Tab').setAttribute('aria-selected',String(active));$('#'+id+'Tab').tabIndex=active?0:-1}}
+async function syncBilling(){
+  const status=$('#meterStatus');
+  status.textContent='正在同步';
+  try{
+    const response=await fetch('/api/refresh',{method:'POST',headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(10000)});
+    if(!response.ok)throw Error();
+    const {previous}=await response.json();
+    for(let i=0;i<30;i++){
+      await new Promise(resolve=>setTimeout(resolve,2000));
+      const result=await get('/api/subscription');
+      if(result.usage.attempt_at!==previous){summary=result;quota();return}
+    }
+    throw Error();
+  }catch(e){status.textContent='同步延迟 · 上次数据';status.style.color='#a04b0a'}
+}
+async function load(){const button=$('#refresh');button.disabled=true;try{const [i,s]=await Promise.all([get('/api/inventory'),get('/api/subscription')]);inventory=i;summary=s;$('#error').hidden=true;$('#serviceStatus').textContent='服务可达 · 日本';$('#statusDot').style.background='var(--green)';$('#nodeCount').textContent=i.nodes.length;$('#ruleCount').textContent=i.rules.length;$('#configTime').textContent='配置快照 '+new Date(i.server_snapshot_at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'});quota();nodes();groups();const selected=$('#ruleType').value;$('#ruleType').replaceChildren(el('option','','全部类型'));$('#ruleType').firstChild.value='';$('#ruleStats').replaceChildren(...Object.entries(i.rule_types).map(([t,n])=>{const o=el('option','',t);o.value=t;$('#ruleType').append(o);return el('span','rule-stat',t+' '+n)}));$('#ruleType').value=selected;rules();await syncBilling()}catch(e){$('#error').textContent=e.message;$('#error').hidden=false;$('#serviceStatus').textContent='连接异常';$('#statusDot').style.background='#bf5050'}finally{button.disabled=false}}
+async function traffic(){try{const d=await get('/api/traffic');if(!d.available||Date.now()/1000-d.sampled_at>20)throw Error('stale');$('#up').textContent=nic(d.upload_bytes_per_second)+'/s';$('#down').textContent=nic(d.download_bytes_per_second)+'/s';$('#nicTotal').textContent=nic(d.upload_bytes)+' / '+nic(d.download_bytes);$('#live').textContent='实时 · '+d.interface}catch(e){$('#live').textContent='暂不可用';$('#up').textContent='—';$('#down').textContent='—';$('#nicTotal').textContent='请稍后刷新'}}
+$('#download').href=sub;$('#subscriptionUrl').value=sub;$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(sub);toast('订阅地址已复制')}catch(e){$('#copyFallback').hidden=false;$('#subscriptionUrl').select();toast('请长按或选择地址后复制')}};$('#refresh').onclick=()=>{load();traffic()};for(const id of ['nodeSearch','protocol'])$('#'+id).addEventListener(id==='nodeSearch'?'input':'change',()=>inventory&&nodes());for(const id of ['ruleSearch','ruleType'])$('#'+id).addEventListener(id==='ruleSearch'?'input':'change',()=>{page=1;if(inventory)rules()});$('#nodesTab').onclick=()=>tab('nodes');$('#rulesTab').onclick=()=>tab('rules');document.querySelector('[role=tablist]').onkeydown=e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const id=e.key==='Home'?'nodes':e.key==='End'?'rules':$('#nodesTab').getAttribute('aria-selected')==='true'?'rules':'nodes';tab(id);$('#'+id+'Tab').focus()}};$('#prev').onclick=()=>{page--;rules()};$('#next').onclick=()=>{page++;rules()};load();traffic();setInterval(()=>{if(!document.hidden&&!$('#refresh').disabled)get('/api/subscription').then(s=>{summary=s;quota()}).catch(()=>{$('#meterStatus').textContent='读取失败 · 上次数据'})},60000);setInterval(()=>{if(!document.hidden)traffic()},2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)traffic()});
+</script></body></html>
