@@ -31,6 +31,7 @@ python3 deploy/site.py "$sid"
 python3 -m compileall -q app
 PYTHONPATH=app python3 -m unittest discover -s tests -q
 nginx -t
+bash deploy/extra.sh
 backup=$(mktemp -d /var/backups/hosthatch.XXXXXXXX)
 echo "Backup $backup"
 target=/etc/systemd/system

@@ -2,6 +2,9 @@
 import ipaddress
 import hmac
 import speed_probe
+import diagnostics
+from functools import lru_cache
+from profiles import expand
 import json
 import os
 import re
@@ -32,48 +35,20 @@ TAIL_RULES = (
 
 def client_type(query, user_agent):
     override = query.get('client', [''])[0].lower()
-    if override in ('clash', 'shadowrocket', 'ipv4', 'public', 'tail'):
+    if override in ('clash', 'shadowrocket', 'ipv4', 'public', 'tail', 'legacy'):
         return override
     return 'shadowrocket' if re.search(r'\bshadowrocket\b', user_agent, re.I) else 'clash'
 
 
 def subscription_body(source, client):
-    # Keep the original Clash routing. Shadowrocket has a separate active configuration.
-    if client == 'tail':
-        config = yaml.safe_load(source)
-        name = 'Tailscale'
-        for node in config['proxies']:
-            if node['server'] in (TAIL4, TAIL6) and node['type'] in ('vless', 'ssh'):
-                node['dialer-proxy'] = name
-        config['proxies'].append({'name': name, 'type': 'tailscale', 'udp': True,
-                                  'accept-routes': False, 'state-dir': 'ht-tailscale'})
-        config['log-level'] = 'info'
-        return yaml.safe_dump(config, allow_unicode=True, sort_keys=False, width=4096)
-    if client == 'public':
-        config = yaml.safe_load(source)
-        public = [p for p in config['proxies'] if p['server'] in (PUBLIC4, PUBLIC6)
-                  and p['type'] in ('vless', 'hysteria2') and 'dialer-proxy' not in p]
-        if not public:
-            raise ValueError('Public nodes unavailable')
-        hidden = {p['name'] for p in config['proxies']} - {p['name'] for p in public}
-        config['proxies'] = public
-        for group in config['proxy-groups']:
-            group['proxies'] = [name for name in group['proxies'] if name not in hidden]
-        return yaml.safe_dump(config, allow_unicode=True, sort_keys=False, width=4096)
-    if client != 'ipv4':
-        return source
-    config = yaml.safe_load(source)
-    nodes = [node for node in config['proxies']
-             if node['server'] == PUBLIC4 and 'dialer-proxy' not in node
-             and node['type'] in ('vless', 'hysteria2')]
-    if not nodes:
-        raise ValueError('Public IPv4 profile unavailable')
-    # Independent rescue profile without chains, tailnet policies or SSH credentials.
-    names = [node['name'] for node in nodes]
-    return yaml.safe_dump({'proxies': nodes,
-                           'proxy-groups': [{'name': 'Proxy', 'type': 'select', 'proxies': names}],
-                           'rules': ['MATCH,Proxy']},
-                          allow_unicode=True, sort_keys=False, width=4096)
+    from profiles import render
+    return render(source, client, (PUBLIC4, PUBLIC6), (TAIL4, TAIL6))
+
+
+@lru_cache(maxsize=1)
+def combined(base, extra):
+    # Cache only immutable content. Each request receives its own billing fields.
+    return json.dumps(expand(json.loads(base), json.loads(extra)), ensure_ascii=False)
 
 
 def apply_meter(data):
@@ -188,6 +163,8 @@ class Handler(BaseHTTPRequestHandler):
         token = self.headers.get('Authorization', '').removeprefix('Bearer ') or query.get('token', [''])[0]
         if not hmac.compare_digest(token, data['token']):
             return self.respond(401, {'error': 'Bearer token required'})
+        if url.path == '/api/diagnostics':
+            return self.respond(200, diagnostics.report())
         if url.path in HELPERS:
             filename = HELPERS[url.path]
             content = (BASE / 'desktop' / filename).read_bytes().replace(b'__TAIL4__', TAIL4.encode('ascii'))
@@ -195,6 +172,9 @@ class Handler(BaseHTTPRequestHandler):
                                 {'Content-Disposition': 'attachment; filename="' + filename + '"'})
         if url.path in ('/subscription', '/api/subscription', '/api/inventory'):
             try:
+                extra = DATA.with_name('extra.json')
+                if extra.exists() and not (url.path == '/subscription' and query.get('client') == ['legacy']):
+                    data = json.loads(combined(json.dumps(data,ensure_ascii=False),extra.read_bytes()))
                 apply_meter(data)
             except (OSError, ValueError, KeyError, AssertionError):
                 return self.respond(503, {'error': 'HostHatch usage unavailable'})

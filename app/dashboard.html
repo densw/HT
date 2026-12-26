@@ -21,13 +21,13 @@
 #homeGuide button{width:100%;min-height:46px}
 #homeGuide svg{vertical-align:-3px;color:var(--blue)}
 body:has(#homeGuide[open]){overflow:hidden}
-#speed{color:var(--ink);background:var(--paper);border:0;border-radius:20px;margin:auto;padding:24px;width:min(530px,calc(100% - 24px));max-height:92vh;max-height:92dvh;box-shadow:0 18px 65px #0a214435;overscroll-behavior:contain}
-#speed::backdrop{background:#10264a70;backdrop-filter:blur(3px)}
-body:has(#speed[open]){overflow:hidden}
+#diag,#speed{color:var(--ink);background:var(--paper);border:0;border-radius:20px;margin:auto;padding:24px;width:min(530px,calc(100% - 24px));max-height:92vh;max-height:92dvh;box-shadow:0 18px 65px #0a214435;overscroll-behavior:contain}
+#diag::backdrop,#speed::backdrop{background:#10264a70;backdrop-filter:blur(3px)}
+body:has(#speed[open],#diag[open]){overflow:hidden}
 .speedTop,.speedFoot,.speedLine{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .speedTop h2{font-size:22px}
 .speedTop p,#speedNote,#speedState,.routeNote{font-size:12px;color:var(--muted);line-height:1.6}
-#speedClose{font-size:24px;min-width:44px;height:44px;padding:0;background:var(--bg);border:0;border-radius:50%}
+#diagClose,#speedClose{font-size:24px;min-width:44px;height:44px;padding:0;background:var(--bg);border:0;border-radius:50%}
 .speedRow{border-bottom:1px solid var(--line);padding:15px 0}
 .speedLine strong{font-size:15px}
 .speedLine button{color:var(--blue);background:var(--soft);border:0;min-width:66px;min-height:38px}
@@ -40,7 +40,7 @@ body:has(#speed[open]){overflow:hidden}
 .speedRow[data-warn] .routeNote{color:#9b5009}
 #speedNote{margin:15px 0 18px}
 #runSpeed{flex:none;min-height:44px}
-#speedOpen{gap:6px;color:var(--blue)}
+#diagOpen,#speedOpen{gap:6px;color:var(--blue)}
 @media(max-width:600px){.intro .actions .primary{grid-column:auto}.intro .actions>*{min-width:0;padding:0 6px}#speed{padding:18px;border-radius:17px}.speedRow{padding:12px 0}.speedStats b{font-size:21px}.speedStats span{gap:5px}.speedTop h2{font-size:20px}.speedLine button{min-height:40px}.speedStats{gap:5px}}
 #tailOpen{margin-left:auto;margin-right:18px;color:var(--ink);gap:9px;min-height:40px}
 #tailOpen svg{fill:currentColor}#tailOpen svg g{opacity:.27}
@@ -59,23 +59,44 @@ body:has(#speed[open]){overflow:hidden}
 #tailPanel #tailStatus{font-size:12px;margin:12px 0 0}
 #tailOpen[hidden]{display:none}
 @media(max-width:680px){#tailOpen{font-size:12px;margin-right:6px;padding:0 8px}.top:has(#tailOpen:not([hidden])) .online{display:none}}
+#diagClose{flex:none}
+#diag .diagSection{padding:14px 0;border-bottom:1px solid var(--line)}
+#diag h3{font-size:14px;margin:0 0 8px}
+.diagGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px}
+.diagItem{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.diagItem b{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
+#diag [data-result=ok]{color:var(--green)}
+#diag [data-result=warn]{color:#a14c09}
+#diagNote{margin:14px 0;font-size:13px;padding:10px 13px;border-radius:9px;background:var(--bg)}
+#diagListeners{display:flex;flex-wrap:wrap;gap:6px}
+#diagListeners span{border:1px solid var(--line);padding:3px 8px;border-radius:6px;font-size:12px;font-variant-numeric:tabular-nums}
+#diag .small{line-height:1.6}
+#diagRerun{flex:none}
+#diagServer{grid-template-columns:1fr 1fr}
+.nodes{grid-template-columns:repeat(2,minmax(0,1fr))}
+.node .protocol-icon.anytls{background:#e0f5ff}
+.node .protocol-icon.tuic{background:#ffeedc}
+.node .protocol-icon.pq{background:#f4eaff}
+.node .protocol-icon.ss{background:#ddf6f6}
+@media(max-width:850px){.intro{display:block}.intro .actions{margin-top:14px}.intro .actions .primary{grid-column:1/-1}}
+@media(max-width:600px){.nodes{grid-template-columns:1fr}#diag{padding:17px}#diagServer{grid-template-columns:1fr}.diagGrid{gap:5px 14px}.diagItem{font-size:12px}#diagBrowser .diagItem{flex-direction:column;gap:1px}#diag .diagSection{padding:11px 0}}
 </style></head><body>
 <header><div class="wrap top"><a class="brand" href="#" aria-label="Hosthatch 服务面板"><span class="mark" aria-hidden="true">H</span><strong>Hosthatch</strong><small>服务面板</small></a><button id="tailOpen" hidden aria-haspopup="dialog"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><g><circle cx="4" cy="4" r="3"/><circle cx="12" cy="4" r="3"/><circle cx="20" cy="4" r="3"/><circle cx="4" cy="20" r="3"/><circle cx="20" cy="20" r="3"/></g><circle cx="4" cy="12" r="3"/><circle cx="12" cy="12" r="3"/><circle cx="20" cy="12" r="3"/><circle cx="12" cy="20" r="3"/></svg>Tailscale 配置</button><div class="online" role="status"><span class="dot" id="statusDot"></span><span id="serviceStatus">正在连接</span></div></div></header>
 <main class="wrap"><div class="intro"><div class="homeHeading"><div><h1>服务概览</h1><p class="muted">Hosthatch · 日本东京</p></div>
-<button hidden id="addHome" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 12h10M12 7v10"/></svg>添加到主屏幕</button></div><div class="actions"><button class="primary" id="copy">复制订阅地址</button><button id="speedOpen" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 19a10 10 0 1 1 18 0H3Z M12 14l5-6"/><circle cx="12" cy="14" r="1.5"/></svg>测速</button><a class="btn" id="download" download="Hosthatch.yaml">下载配置</a><button id="refresh">↻ 刷新</button></div></div>
+<button hidden id="addHome" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 12h10M12 7v10"/></svg>添加到主屏幕</button></div><div class="actions"><button class="primary" id="copy">复制订阅地址</button><button id="speedOpen" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 19a10 10 0 1 1 18 0H3Z M12 14l5-6"/><circle cx="12" cy="14" r="1.5"/></svg>测速</button><button id="diagOpen" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>网络诊断</button><a class="btn" id="download" download="Hosthatch.yaml">下载配置</a><button id="refresh">↻ 刷新</button></div></div>
 <div id="error" class="error" role="alert" hidden></div><div id="copyFallback" class="copy-fallback" hidden><label for="subscriptionUrl">长按或选择后复制订阅地址</label><input id="subscriptionUrl" readonly></div>
 <div class="hero"><section class="card quota" aria-labelledby="quotaTitle"><div class="card-label"><span id="quotaTitle">本期套餐用量</span><span class="tag" id="meterStatus">同步中</span></div><div class="amount"><strong class="big" id="used">—</strong><span class="unit">GB</span><span class="denom">/ <span id="total">—</span></span></div><div class="ticks" id="ticks" role="progressbar" aria-label="套餐已用比例" aria-valuemin="0" aria-valuemax="100"></div><div class="meter-label"><span id="percent">正在读取用量</span><span id="remaining">—</span></div><div class="quota-note"><span>HostHatch 控制台 · 打开页面同步一次，每小时自动同步</span><span id="quotaUpdated">—</span></div></section>
 <section class="card expiry" aria-labelledby="expiryTitle"><div><div class="card-label"><span id="expiryTitle">套餐到期时间</span><span class="tag" id="expiryBadge">读取中</span></div><div class="date" id="expiryDate">—</div><p class="muted small">下次付款日 · 北京时间当日结束</p></div><div class="expiry-foot"><span class="days" id="days">—</span><span>Hosthatch · 东京</span></div></section></div>
 <section class="card traffic" aria-label="服务器实时流量"><div><p class="traffic-label">服务器实时流量 <span class="live-badge"><span class="dot"></span><span id="live">每 2 秒刷新</span></span></p><p class="small muted" style="margin-top:5px">整机默认网卡 · 与套餐用量分开统计</p></div><div class="metric"><label>↑ 上传速率</label><strong id="up">—</strong></div><div class="metric"><label>↓ 下载速率</label><strong id="down">—</strong></div><div class="metric"><label>网卡累计上传 / 下载</label><p id="nicTotal" class="small">—</p><small>自网卡初始化累计</small></div></section>
 <nav class="tabs" aria-label="配置分类" role="tablist"><button class="tab active" role="tab" aria-selected="true" aria-controls="nodesPanel" id="nodesTab">节点 <span class="count" id="nodeCount">—</span></button><button class="tab" role="tab" aria-selected="false" aria-controls="rulesPanel" id="rulesTab" tabindex="-1">分流规则 <span class="count" id="ruleCount">—</span></button></nav>
-<section id="nodesPanel" role="tabpanel" aria-labelledby="nodesTab"><div class="section-head"><h2>东京节点</h2><span class="muted small">公网 / Tailscale · IPv4 / IPv6</span></div><div class="tools"><div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" id="nodeSearch" placeholder="搜索节点、协议或连接方式" aria-label="搜索节点"></div><select id="protocol" aria-label="筛选节点协议"><option value="">全部协议</option><option value="vless">REALITY</option><option value="hysteria2">Hysteria2</option><option value="ssh">SSH</option></select><span class="result" id="nodeResult"></span></div><div class="nodes" id="nodes"></div><p class="notice">🔐 REALITY　 ⚡ Hysteria2　 🛡️ SSH　 · 节点为配置清单，未执行连通性测速。</p><div class="section-head"><h2>策略组</h2><span class="muted small">展开查看可选节点与分流去向</span></div><div id="groups"></div></section>
+<section id="nodesPanel" role="tabpanel" aria-labelledby="nodesTab"><div class="section-head"><h2>东京节点</h2><span class="muted small">公网 / Tailscale · IPv4 / IPv6</span></div><div class="tools"><div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" id="nodeSearch" placeholder="搜索节点、协议或连接方式" aria-label="搜索节点"></div><select id="protocol" aria-label="筛选节点协议"><option value="">全部协议</option><option value="vless">REALITY</option><option value="hysteria2">Hysteria2</option><option value="anytls">AnyTLS</option><option value="tuic">TUIC v5</option><option value="pq">VLESS PQ</option><option value="ss">SS2022</option><option value="ssh">SSH</option></select><span class="result" id="nodeResult"></span></div><div class="nodes" id="nodes"></div><p class="notice">此处展示订阅中的节点。请在客户端进行连通性测试。</p><div class="section-head"><h2>策略组 <span class="count" id="groupCount"></span></h2><span class="muted small">展开查看可选节点与分流去向</span></div><div id="groups"></div></section>
 <section id="rulesPanel" role="tabpanel" aria-labelledby="rulesTab" hidden><div class="section-head"><h2>分流规则</h2><span class="muted small">从上到下匹配 · 首条命中生效</span></div><div class="rule-stats" id="ruleStats"></div><div class="tools"><div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" id="ruleSearch" placeholder="搜索域名、IP 或策略组" aria-label="搜索规则"></div><select id="ruleType" aria-label="筛选规则类型"><option value="">全部类型</option></select><span class="result" id="ruleResult"></span></div><div class="card rules" id="rules"></div><div class="pager"><p id="pageInfo"></p><div class="actions"><button id="prev">← 上一页</button><button id="next">下一页 →</button></div></div></section>
 <footer><span>Hosthatch · 东京服务面板 / 套餐按控制台单位估算 · 网卡按二进制计量</span><span id="configTime">配置载入中</span></footer></main><div class="toast" id="toast" role="status" hidden></div>
 <dialog id="tailPanel" aria-labelledby="tailTitle">
 <div class="speedTop"><div><h2 id="tailTitle">Tailscale 登录与配置</h2><p class="muted">连接这台电脑与日本 VPS</p></div><button id="tailClose" aria-label="关闭">×</button></div>
 <div class="tailBox"><div><b>东京 VPS</b><small>目标设备</small></div><div><code>__TAIL4__</code><code>__TAIL6__</code></div></div>
 <div class="tailStep"><b>Clash Verge 内置连接</b><p>导入内置订阅，测试一个 Tailscale 节点。在 Clash 的信息日志中打开 Tailscale 登录链接，授权这台设备。SSH 转发需单独授权。</p>
-<div class="tailTabs"><button class="primary" id="tailSub">复制内置订阅</button><button id="publicSub">复制公网订阅</button></div>
+<div class="tailTabs" style="flex-wrap:wrap"><button class="primary" id="tailSub">复制内置订阅</button><button id="publicSub">复制公网订阅</button><button id="oldSub">原 10 节点</button></div>
 <input id="tailUrl" aria-label="订阅链接" hidden readonly style="width:100%;margin-top:10px"></div>
 <div class="tailStep"><b>使用系统 Tailscale 客户端</b><p>登录与 VPS 相同的 Tailscale 网络。首次使用请先<a href="https://tailscale.com/download" target="_blank" rel="noopener noreferrer">安装官方客户端</a>。</p>
 <a class="btn primary" href="http://100.100.100.100/" target="_blank" rel="noopener noreferrer">打开本机 Tailscale ↗</a></div>
@@ -84,6 +105,16 @@ body:has(#speed[open]){overflow:hidden}
 <div id="tailCmd"><code id="tailText"></code><button id="tailCopy">复制命令</button></div>
 <button id="tailGet">下载桌面助手</button></div>
 <p class="muted" id="tailStatus" role="status">请先下载助手，再复制命令到终端运行。无需在面板填写账户或密钥。</p>
+</dialog>
+<dialog id="diag" aria-labelledby="diagTitle">
+<div class="speedTop"><div><h2 id="diagTitle">网络诊断</h2><p>浏览器与东京 VPS 分开检测</p></div><button id="diagClose" aria-label="关闭网络诊断">×</button></div>
+<section class="diagSection"><h3>浏览器 → Cloudflare</h3><div class="diagGrid" id="diagBrowser"></div>
+<p class="small muted" style="margin-top:6px">耗时包含 HTTPS 请求，受当前 VPN、代理和网络限制影响。</p></section>
+<section class="diagSection"><h3>东京 VPS</h3><div class="diagGrid" id="diagServer"></div></section>
+<section class="diagSection"><h3>服务端口</h3><div id="diagListeners" class="small muted"></div>
+<p class="small muted" style="margin-top:8px">监听状态仅反映服务器本地情况。UDP 通路、节点登录和 Tailscale 路径需在客户端验证。</p></section>
+<p id="diagNote" role="status"></p>
+<div class="speedFoot"><span class="small muted" id="diagTime"></span><button class="primary" id="diagRerun">重新检测</button></div>
 </dialog>
 <dialog id="speed" aria-labelledby="speedTitle">
 <div class="speedTop"><div><h2 id="speedTitle">网络测速</h2><p class="muted">下载与上传 · Mbps</p></div><button id="speedClose" aria-label="关闭测速">×</button></div>
@@ -127,11 +158,11 @@ function setupDesktop(){
   $('#tailClose').onclick=()=>panel.close();
   $('#tailWin').onclick=()=>select('windows');
   $('#tailMac').onclick=()=>select('mac');
-  for(const [id,mode] of [['tailSub','tail'],['publicSub','public']]){
+  for(const [id,mode] of [['tailSub','tail'],['publicSub','public'],['oldSub','legacy']]){
     $('#'+id).onclick=async()=>{
       const field=$('#tailUrl'),link=sub+'&client='+mode;
       field.hidden=true;
-      try{await navigator.clipboard.writeText(link);$('#'+id).textContent='已复制 ✓';setTimeout(()=>$('#'+id).textContent=mode==='tail'?'复制内置订阅':'复制公网订阅',1700)}
+      try{await navigator.clipboard.writeText(link);$('#'+id).textContent='已复制 ✓';setTimeout(()=>$('#'+id).textContent=mode==='legacy'?'原 10 节点':mode==='tail'?'复制内置订阅':'复制公网订阅',1700)}
       catch{field.value=link;field.hidden=false;field.select()}
     };
   }
@@ -271,6 +302,82 @@ function setupSpeed(){
   $('#speedClose').onclick=()=>dialog.close();
   dialog.addEventListener('close',stop);
 }
+function setupDiagnostics(){
+  const dialog=$('#diag'),rerun=$('#diagRerun'),note=$('#diagNote'),stamp=$('#diagTime');
+  const browser=$('#diagBrowser'),server=$('#diagServer'),ports=$('#diagListeners');
+  let current;
+  function metric(container,label,value,result){
+    const item=el('div','diagItem'),reading=el('b','',value);
+    if(result)reading.dataset.result=result;
+    item.append(el('span','',label),reading);
+    container.append(item);
+  }
+  function latency(container,label,ms){
+    const ok=Number.isFinite(ms);
+    metric(container,label,ok?ms+' ms':'未通过',ok?'ok':'warn');
+  }
+  async function checkFamily(ip,signal){
+    const start=performance.now();
+    try{
+      const r=await fetch('https://'+ip+'/dns-query?name=example.com&type=A',{
+        signal,headers:{Accept:'application/dns-json'},credentials:'omit',
+        referrerPolicy:'no-referrer',redirect:'error',cache:'no-store'
+      });
+      if(!r.ok||(await r.json()).Status!==0)return null;
+      return Math.max(1,Math.round(performance.now()-start));
+    }catch{return null}
+  }
+  async function run(){
+    current?.abort();
+    const controller=current=new AbortController(),signal=controller.signal;
+    rerun.disabled=true;
+    stamp.textContent='正在采样';
+    note.textContent='正在检测网络、服务器出口和本地监听…';
+    for(const box of [browser,server,ports])box.replaceChildren(el('span','small muted','检测中…'));
+    const timer=setTimeout(()=>controller.abort(),6500);
+    const report=fetch('/api/diagnostics',{signal,headers:{Authorization:'Bearer '+token},cache:'no-store',redirect:'error'})
+      .then(r=>r.ok?r.json():null).catch(()=>null);
+    const [v4,v6,data]=await Promise.all([checkFamily('1.1.1.1',signal),checkFamily('[2606:4700:4700::1111]',signal),report]);
+    clearTimeout(timer);
+    if(controller!==current||!dialog.open)return;
+    rerun.disabled=false;
+    browser.replaceChildren();
+    latency(browser,'IPv4',v4);
+    latency(browser,'IPv6',v6);
+    if(!Array.isArray(data?.listeners)){
+      stamp.textContent='服务器数据暂缺';
+      server.textContent=ports.textContent='未获取';
+      note.textContent=data?.busy?'服务器正在检测，请稍后重试。':'无法获取诊断数据。请检查面板连接后重试。';
+      return;
+    }
+    server.replaceChildren();
+    latency(server,'DNS 解析',data.dns_ms);
+    latency(server,'IPv4 TLS 出口',data.tls_ms);
+    metric(server,'1 分钟负载',data.load.toFixed(2)+' / '+data.cpus+' 核');
+    metric(server,'内存使用',data.memory_pct==null?'—':data.memory_pct+'%');
+    ports.replaceChildren();
+    for(const {name,ports:numbers,listening} of data.listeners){
+      const status=listening===null?'未知':listening?'已监听':'未监听';
+      const pill=el('span','',name+' '+numbers+' · '+status);
+      if(listening!==null)pill.dataset.result=listening?'ok':'warn';
+      ports.append(pill);
+    }
+    const tips=[];
+    if(!v4&&!v6)tips.push('浏览器未能访问测试站点。请检查网络或代理规则。');
+    else if(!v6)tips.push('IPv6 请求未通过，可先选公网 IPv4 节点。');
+    else if(!v4)tips.push('IPv4 请求未通过，可先选公网 IPv6 节点。');
+    if(!data.dns_ms)tips.push('请检查 VPS 的 DNS 解析。');
+    if(!data.tls_ms)tips.push('VPS 对外 TLS 连接未通过，建议复测。');
+    if(data.listeners.some(s=>s.listening===false))tips.push('有端口未监听，请检查对应服务。');
+    if(data.listeners.some(s=>s.listening===null))tips.push('部分监听状态无法读取。');
+    note.textContent=tips.join(' ')||'浏览器请求、服务器出口和端口检查均已通过。';
+    stamp.textContent='服务器采样于 '+new Date(data.sampled_at*1000).toLocaleTimeString('zh-CN');
+  }
+  $('#diagOpen').onclick=()=>{dialog.showModal();run()};
+  $('#diagClose').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>{current?.abort();current=null});
+  rerun.onclick=run;
+}
 function setupHomeShortcut(){
   const ios=/iPhone|iPod|iPad/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const android=/Android/i.test(navigator.userAgent);
@@ -297,14 +404,39 @@ setupHomeShortcut();
 let inventory=null,summary=null,page=1,toastTimer;const pageSize=30;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 setupSpeed();
+setupDiagnostics();
 const bytes=n=>!Number.isFinite(n)?'—':n>=2**40?(n/2**40).toFixed(2)+' TB':n>=2**30?(n/2**30).toFixed(2)+' GB':n>=2**20?(n/2**20).toFixed(1)+' MB':(n/1024).toFixed(1)+' KB';
 const nic=n=>bytes(n).replace(/([KMGT])B/,'$1iB');
 const date=(n,full=false)=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',...(full?{hour:'2-digit',minute:'2-digit'}:{})}).format(new Date(n*1000));
 function toast(text){$('#toast').textContent=text;$('#toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').hidden=true,3000)}
 async function get(path){const r=await fetch(path,{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error(r.status===401?'访问令牌无效或缺失，请使用完整的面板链接。':'数据读取失败（HTTP '+r.status+'），请稍后刷新。');return r.json()}
 function quota(){const u=summary.usage,used=u.used_bytes??((u.upload||0)+(u.download||0)),total=u.total,pct=total>0?used/total*100:0;$('#used').textContent=u.reported_used.match(/[0-9.]+/)[0];$('.unit').textContent=u.reported_used.replace(/[0-9.\s]/g,'');$('#total').textContent=u.reported_total;$('#meterStatus').textContent=u.stale?'同步延迟 · 上次数据':'已同步';$('#meterStatus').style.color=u.stale?'#a04b0a':'var(--green)';$('#percent').textContent='已使用 '+pct.toFixed(2)+'%';$('#remaining').textContent='剩余约 '+(u.remaining_bytes/1e9).toLocaleString('zh-CN',{maximumFractionDigits:2})+' GB';$('#ticks').replaceChildren(...Array.from({length:40},(_,i)=>el('span','tick'+(i<Math.round(pct/100*40)?' used':''))));$('#ticks').setAttribute('aria-valuenow',Math.min(Math.max(pct,0),100).toFixed(2));$('#quotaUpdated').textContent='上次成功 '+date(summary.metadata_updated_at,true);$('#expiryDate').textContent=u.expire?date(u.expire):'未提供';const days=u.expire?Math.max(0,Math.ceil((u.expire*1000-Date.now())/86400000)):null;$('#expiryBadge').textContent=days===null?'到期未知':u.expire*1000>Date.now()?'有效期内':'已到期';$('#days').textContent=days===null?'—':u.expire*1000>Date.now()?'还有 '+days+' 天到期':'套餐已到期'}
-function nodes(){const q=$('#nodeSearch').value.trim().toLowerCase(),protocol=$('#protocol').value,data=inventory.nodes.filter(n=>(!protocol||n.type===protocol)&&n.name.toLowerCase().includes(q));$('#nodeResult').textContent=data.length+' / '+inventory.nodes.length+' 个节点';const cards=data.map(n=>{const parts=n.name.split(' · '),kind=n.type==='hysteria2'?'Hysteria2':n.type==='vless'?'REALITY':'SSH',card=el('article','card node'),top=el('div','node-top');top.append(el('span','protocol-icon'+(n.type==='hysteria2'?' hy':n.type==='ssh'?' ssh':''),n.type==='hysteria2'?'⚡':n.type==='ssh'?'🛡️':'🔐'),el('span','node-type',kind.toUpperCase()));const bottom=el('div','node-bottom');bottom.append(el('span','',n.name.includes('Tailscale')?'需连接 Tailscale':'通过公网连接'),el('span','','配置已收录'));card.append(top,el('h3','','东京 · '+kind),el('p','node-sub',parts.slice(2).join(' · ')||n.name),bottom);return card});$('#nodes').replaceChildren(...(cards.length?cards:[el('div','empty','没有匹配的节点，试试其他关键词。')]))}
-function groups(){const labels={Proxy:'默认代理',Domestic:'国内流量',AsianTV:'亚洲流媒体',GlobalTV:'国际流媒体',Others:'其他流量'};$('#groups').replaceChildren(...inventory.groups.map(g=>{const d=el('details','card group'),s=el('summary','',g.name+' · '+(labels[g.name]||'策略组'));s.append(el('span','',(g.proxies||[]).length+' 个选项'));const body=el('div','group-body');for(const name of g.proxies||[])body.append(el('span','chip',name));d.append(s,body);return d}))}
+const protocols={
+  vless:['REALITY','🔐'],hysteria2:['Hysteria2','⚡'],anytls:['AnyTLS','🛡️'],
+  tuic:['TUIC v5','🚀'],pq:['VLESS PQ','🧬'],ss:['SS2022','🌊'],ssh:['SSH','🔑']
+};
+function protocolKey(node){
+  return node.type==='vless'&&/\bPQ\b|ML-KEM|后量子/i.test(node.name)?'pq':node.type;
+}
+function nodes(){
+  const q=$('#nodeSearch').value.trim().toLowerCase(),protocol=$('#protocol').value;
+  const data=inventory.nodes.filter(n=>{
+    const key=protocolKey(n);
+    return (!protocol||key===protocol)&&(n.name+' '+(protocols[key]?.[0]||'')).toLowerCase().includes(q);
+  });
+  $('#nodeResult').textContent=data.length+' / '+inventory.nodes.length+' 个节点';
+  const cards=data.map(n=>{
+    const key=protocolKey(n),[kind,icon]=protocols[key]||[n.type,'○'];
+    const card=el('article','card node'),top=el('div','node-top'),bottom=el('div','node-bottom');
+    const route=n.name.split(' · ').slice(2).join(' · ')||n.name;
+    top.append(el('span','protocol-icon '+(key==='hysteria2'?'hy':key),icon),el('span','node-type',kind.toUpperCase()));
+    bottom.append(el('span','',/Tailscale|\bTail\b/i.test(n.name)?'需连接 Tailscale':'通过公网连接'),el('span','','配置已收录'));
+    card.append(top,el('h3','','东京 · '+kind),el('p','node-sub',route),bottom);
+    return card;
+  });
+  $('#nodes').replaceChildren(...(cards.length?cards:[el('div','empty','没有匹配的节点，试试其他关键词。')]));
+}
+function groups(){$('#groupCount').textContent=inventory.groups.length;const kinds={'url-test':'自动测速',fallback:'故障转移',select:'手动选择','load-balance':'负载均衡'};const labels={Proxy:'默认代理',Domestic:'国内流量',AsianTV:'亚洲流媒体',GlobalTV:'国际流媒体',Others:'其他流量'};$('#groups').replaceChildren(...inventory.groups.map(g=>{const d=el('details','card group'),s=el('summary','',g.name+' · '+(labels[g.name]||kinds[g.type]||'策略组'));s.append(el('span','',(g.proxies||[]).length+' 个选项'));const body=el('div','group-body');for(const name of g.proxies||[])body.append(el('span','chip',name));d.append(s,body);return d}))}
 function rules(){const q=$('#ruleSearch').value.trim().toLowerCase(),type=$('#ruleType').value,filtered=inventory.rules.map((r,i)=>({r,i})).filter(x=>(!type||x.r.split(',')[0]===type)&&x.r.toLowerCase().includes(q)),pages=Math.max(1,Math.ceil(filtered.length/pageSize));page=Math.min(page,pages);$('#ruleResult').textContent='匹配 '+filtered.length+' 条';const header=el('div','rule-row rule-header');for(const [cls,t]of[['rule-num','#'],['rule-type','类型'],['rule-value','匹配内容'],['target','去向']])header.append(el('span',cls,t));const rows=filtered.slice((page-1)*pageSize,page*pageSize).map(({r,i})=>{const p=r.split(','),type=p.shift();if(p[p.length-1]==='no-resolve')p.pop();const target=p.pop()||'—',value=p.join(',')||'所有剩余流量',row=el('div','rule-row');for(const [cls,t]of[['rule-num',String(i+1).padStart(3,'0')],['rule-type',type],['rule-value',value],['target',target]])row.append(el('span',cls,t));return row});$('#rules').replaceChildren(header,...(rows.length?rows:[el('div','empty','没有匹配的规则，试试其他关键词。')]));$('#pageInfo').textContent='第 '+page+' / '+pages+' 页 · 每页 '+pageSize+' 条';$('#prev').disabled=page<=1;$('#next').disabled=page>=pages}
 function tab(which){for(const id of ['nodes','rules']){const active=which===id;$('#'+id+'Panel').hidden=!active;$('#'+id+'Tab').classList.toggle('active',active);$('#'+id+'Tab').setAttribute('aria-selected',String(active));$('#'+id+'Tab').tabIndex=active?0:-1}}
 async function syncBilling(){

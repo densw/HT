@@ -1,0 +1,19 @@
+[Unit]
+Description=HT additional encrypted listeners
+Wants=network-online.target tailscaled.service
+After=network-online.target tailscaled.service
+StartLimitIntervalSec=0
+[Service]
+User=ht-extra
+Group=ht-extra
+StateDirectory=ht-extra
+ExecStart=/opt/ht-extra/mihomo -d /var/lib/ht-extra -f /etc/ht-extra/server.json
+Restart=on-failure
+RestartSec=10
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+UMask=0077
+[Install]
+WantedBy=multi-user.target

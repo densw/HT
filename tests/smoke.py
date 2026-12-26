@@ -1,4 +1,4 @@
-"""Offline bootstrap verification. Creates throwaway credentials, starts no services."""
+"""Bootstrap verification. Creates throwaway credentials, starts no services."""
 import json,os,sys,tempfile,subprocess
 from pathlib import Path
 import yaml
@@ -40,6 +40,18 @@ with tempfile.TemporaryDirectory() as tmp:
     tail['rules'] = ['MATCH,Proxy']
     (out/'tail.yml').write_text(yaml.safe_dump(tail))
     subprocess.run([tmp/'mihomo','-t','-d',out,'-f',out/'tail.yml'],check=True)
+    from extra import build
+    from profiles import expand
+    extra = build(tmp/'extra', tmp/'mihomo', addresses)
+    full = expand(d, extra)['subscriptions']['hosthatch']['yaml']
+    for variant, count in [('public',12),('tail',25),('clash',24),('shadowrocket',24),('legacy',10)]:
+        view = yaml.safe_load(api.subscription_body(full,variant))
+        assert len(view['proxies']) == count and view['rules'] == c['rules']
+        view['rules'] = ['MATCH,Proxy']  # Standalone test has no GeoIP database.
+        file = out/(variant+'.yaml')
+        file.write_text(yaml.safe_dump(view,allow_unicode=True))
+        subprocess.run([tmp/'mihomo','-t','-d',out,'-f',file],check=True,stdout=subprocess.DEVNULL)
+        print(variant, count, 'OK')
     generate(tmp/'empty',tmp/'mihomo',addresses,[])
     assert (tmp/'empty/authorized_keys').read_text().startswith('# Disabled: ')
     subprocess.run([tmp/'hysteria','version'],check=True,stdout=subprocess.DEVNULL)

@@ -18,6 +18,9 @@ bash <(curl -fsSL https://raw.githubusercontent.com/densw/HT/main/install.sh)
 | 公网 IPv4 | TCP 8443 | HTTPS 面板和订阅 |
 | 公网双栈及 Tailscale | TCP 443 | REALITY |
 | 公网 | UDP 8443 / 8444 | Hysteria2 IPv4 / IPv6 |
+| 公网双栈及 Tailscale | TCP 10443 和 10445 | AnyTLS 和 VLESS PQ |
+| 公网双栈 | UDP 10444 | TUIC v5，Tail 节点经对应的 REALITY 中转 |
+| 公网双栈 | TCP 和 UDP 10446 | Shadowsocks 2022 |
 | 仅 Tailscale | TCP 2222 | 单独授权的 SSH 转发，无交互 Shell |
 | 仅回环 | TCP 18797 | 本地 API，无需开放 |
 
@@ -34,9 +37,30 @@ bash <(curl -fsSL https://raw.githubusercontent.com/densw/HT/main/install.sh)
 
 | 选择 | 使用场景 |
 | --- | --- |
-| 公网订阅 | 新电脑直接使用。4 个公网节点，保留 695 条分流规则，无 SSH 私钥 |
-| 内置 Tailscale 订阅 | 支持 Tailscale 的 Mihomo 内核。10 个节点及一个内置 Tailscale 出站 |
-| 系统 Tailscale 订阅 | 已安装并登录官方系统客户端，沿用 10 个节点的默认订阅 |
+| 公网订阅 | 新电脑直接使用。12 个公网节点，保留 695 条分流规则，无 SSH 私钥 |
+| 内置 Tailscale 订阅 | 支持 Tailscale 的 Mihomo 内核。24 个节点及一个内置 Tailscale 出站 |
+| 系统 Tailscale 订阅 | 已安装并登录官方系统客户端，使用 24 个节点的默认订阅 |
+
+### 节点和策略
+
+完整订阅包含 24 个节点、14 个策略组、695 条规则。每种协议按公网、Tailscale 排列，每行先 IPv4 再 IPv6，客户端应使用原始排序。REALITY、Hysteria2、AnyTLS、TUIC v5、VLESS PQ 各 4 个节点，SS2022 仅公网，SSH 仅 Tailscale。Hysteria2 和 TUIC 的 Tail 节点通过同地址族的 Tailscale REALITY 转发。内置订阅多出的 Tailscale 出站仅供链路使用。
+
+原有 5 个策略组及默认首选项保持不变。要启用故障切换，在 Proxy 中选择 🟢 智能连接。客户端定期探测可用性，切换影响新连接。更新不会替换客户端已记忆的手动选择。
+
+| 选择 | 工作方式 |
+| --- | --- |
+| 🟢 智能连接 | REALITY 优先，按顺序选可用节点，同协议先试 IPv4 |
+| ⚡ 最低延迟 | 按 HTTP 响应时间选择，允许 15 毫秒差异 |
+| 📥 高速下载 | 先试 Hysteria2、TUIC，按可用性回退。不会自动跑大流量吞吐测试 |
+| 🛡️ 稳定优先 | TCP 优先 |
+| 🌐 公网自动 / 🔗 Tail 自动 | 分别在各自网络内按延迟选择。纯公网订阅省略 Tail 组 |
+| 🆘 应急连接 | 优先 SS2022 和 AnyTLS |
+| 🔒 安全模式 | 先试 VLESS PQ，再试 REALITY |
+| 🎮 游戏模式 | 先试 TUIC，再试 Hysteria2 等支持 UDP 的节点 |
+
+小火箭可使用默认订阅。节点订阅与 iOS 路由配置分开管理，自动策略组由支持 Clash 策略的客户端执行。通过 Tailscale 访问私网需要先授权设备。旧内核或不支持新协议的客户端可在桌面面板的 Tailscale 配置中复制原 10 节点，或在默认订阅 URL 后附加 `&client=legacy`。已有 client 参数时替换它。仅需原有两个公网 IPv4 节点可用 `client=ipv4`。
+
+面板的网络诊断分别显示浏览器通过当前路由访问 Cloudflare 的结果、VPS 的 DNS、IPv4 TLS 出口、负载与本机监听状态。浏览器可能经过代理，端口状态也不代表从外网能完成协议握手。请在实际客户端中复测。
 
 ### 内置登录
 
@@ -62,6 +86,8 @@ bash <(curl -fsSL https://raw.githubusercontent.com/densw/HT/main/install.sh) --
 # 在已安装 python3-yaml、OpenSSL 和 ssh-keygen 的 Ubuntu 上演练配置生成
 bash <(curl -fsSL https://raw.githubusercontent.com/densw/HT/main/install.sh) --dry-run
 ```
+
+升级前需要在云防火墙和本机防火墙中放行新增端口。安装程序检查端口冲突，不改写第三方防火墙规则。新增协议使用独立的 ht-extra.service 和本机生成的凭据。首次生成的 /etc/ht-extra/server.json 和 /var/lib/clash-sub-api/extra.json 应与原订阅快照配套私密备份。二次更新不重置密钥。AnyTLS 和 TUIC 使用证书指纹校验。服务器本机可从源码目录运行 `python3 tests/probe_extra.py` 进行协议级 HTTPS 测试，该检查不覆盖外部线路。
 
 更新前会备份应用和相关服务单元到 `/var/backups/hosthatch.*`。首次安装失败可能留下软件、证书或服务，排查后可恢复新机快照再试。演练不会申请真实证书、授权设备或验证公网端口。
 
