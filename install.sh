@@ -7,12 +7,18 @@ main() {
         echo "请使用 root 登录 VPS 后执行。" >&2
         exit 1
     fi
-    local mode=${1:-install} sid='' revision='cd2008e154c24edd5ab10e8977142e1cc28109a4'
+    local mode=${1:-install} sid='' revision='9a5fe2968b3d63f49e660054381d6591fa2d3cce'
     local state=/var/lib/clash-sub-api
+    show_links() {
+        local urls
+        urls=$(python3 -B /opt/clash-sub-api/panel_access.py links) || return 1
+        mapfile -t urls <<< "$urls"
+        printf '\n请私下保存，面板链接拥有管理权限\n订阅地址  %s\n面板地址  %s\n' "${urls[0]}" "${urls[1]}" >/dev/tty
+    }
     case "$mode" in
         install)
             if [[ -e $state/snapshot.json ]]; then
-                echo '已检测到现有部署，未修改。日常管理请打开面板中的管理设置，升级请用 --update。'
+                if [[ -f /opt/clash-sub-api/panel_access.py ]]; then show_links; else echo '已安装旧版，请使用 --update 升级。'; fi
                 exit 0
             fi
             source /etc/os-release
@@ -22,29 +28,25 @@ main() {
             exec </dev/tty
             mode=init
             ;;
-        --links)
-            exec </dev/tty
-            [[ -s $state/links.txt ]] || { echo '此服务器没有保存链接。'; exit 1; }
-            sed '1s/?.*$//' "$state/links.txt" >/dev/tty
+        --links|--setup)
+            [[ -f /opt/clash-sub-api/panel_access.py ]] || { echo '请先安装或使用 --update 升级。'; exit 1; }
+            show_links
             exit 0 ;;
         --authorize) exec </dev/tty ;;
-        --setup|--update|--check|--dry-run) mode=${mode#--} ;;
+        --update|--check|--dry-run) mode=${mode#--} ;;
         *) echo 'Usage: install.sh [--dry-run|--check|--update|--links|--authorize|--setup]'; exit 2 ;;
     esac
     work=$(mktemp -d /var/tmp/ht.XXXXXXXXXX)
     trap 'rm -rf -- "$work"' EXIT
     cd "$work"
     curl --proto '=https' --retry 3 --max-time 120 -fsSL "https://codeload.github.com/densw/HT/tar.gz/$revision" -o ht.tgz
-    echo 'ca7e1143437c392845b5b4f9f30fc01b6bee7dd70e1a6f198b921ce7d3939146  ht.tgz' | sha256sum -c -
+    echo '3be36a403043fb361178c65a1b76108baf43a5bfd002b461aae0576505c5ed6d  ht.tgz' | sha256sum -c -
     tar -xzf ht.tgz --strip-components=1 --no-same-owner
     if [[ $mode == --authorize ]]; then
         python3 deploy/authorize.py
         exit 0
     fi
     bash deploy/install.sh "$mode" "$sid"
-    if [[ $mode == init ]]; then
-        mapfile -t urls < "$state/links.txt"
-        printf '\n请私下保存以下链接\n面板  %s\n公网订阅  %s\n内置 Tailscale 订阅  %s\n系统 Tailscale 订阅  %s\n' "${urls[@]}" >/dev/tty
-    fi
+    if [[ $mode == init || ( $mode == update && -t 1 ) ]]; then show_links; fi
 }
 main "$@"
