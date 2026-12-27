@@ -16,6 +16,10 @@ for attempt in range(8):
         if attempt==7:raise
         time.sleep(1)
 assert b'tailPanel' in page and site['tail4'].encode() in page
+if (app/'setup.html').exists():
+    with get('/setup/',False) as setup:
+        assert setup.headers.get_content_type() == 'text/html'
+        assert b'https://console.hosthatch.com/users/profile/' in setup.read()
 cfg=get('/subscription').read()
 assert cfg==get('/subscription',ua='Shadowrocket/2').read()
 c=yaml.safe_load(cfg)

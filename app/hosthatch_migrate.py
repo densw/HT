@@ -31,6 +31,10 @@ def migrate(key):
         baseline.update(used_bytes=amount(baseline['used']), total_bytes=amount(baseline['total']))
         values = verify(cred, ip, baseline)
     print('API', values['used'], values['total'], values['due_date'], flush=True)
+    activate(cred, values)
+
+
+def activate(cred, values):
     with tempfile.TemporaryDirectory(dir=CRED.parent) as tmp:
         new = Path(tmp)/'candidate'
         subprocess.run(['systemd-creds','encrypt','--name=hosthatch','-',new],

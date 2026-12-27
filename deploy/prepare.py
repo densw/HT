@@ -1,8 +1,8 @@
-import gzip, hashlib, json, os, subprocess, sys, ipaddress, getpass
+import gzip, hashlib, json, os, subprocess, sys, ipaddress
 from pathlib import Path
 from generate import generate, output, ROOT
 sys.path.insert(0,str(ROOT/'app'))
-from hosthatch_api import discover, read
+
 
 BIN = {
     'mihomo': (
@@ -32,48 +32,28 @@ def site():
         ip=ipaddress.ip_address(json.loads(output('ip','-j','-'+v,'route','get',target))[0]['prefsrc'])
         if not ip.is_global:raise ValueError('A directly attached public IPv'+v+' address is required')
         ips['public'+v]=str(ip)
-        ips['tail'+v]=output('tailscale','ip','-'+v)
     return ips
 
-def prepare(sid):
-    addresses=site()
-    print('Server addresses:',addresses)
-    status=json.loads(output('tailscale','status','--json'))
-    same=[n for n in (status.get('Peer') or {}).values() if n.get('UserID')==status['Self'].get('UserID')]
-    for n in same:print(n['HostName'],*n['TailscaleIPs'])
-    choices = {ip: n['TailscaleIPs'] for n in same for ip in n['TailscaleIPs'] if ':' not in ip}
-    peers = []
-    while choices:
-        ids = input('SSH 转发白名单，填本账户设备的 Tailscale IPv4，逗号分隔，回车跳过授权：').strip()
-        if not ids:
-            break
-        selected = [i.strip() for i in ids.split(',')]
-        if all(i in choices for i in selected):
-            peers = [ip for i in selected for ip in choices[i]]
-            break
-        print('请输入上方列出的 IPv4。')
-    if not peers:
-        print('未授权 SSH 转发。公网节点可直接使用。')
-    key = getpass.getpass('HostHatch read-only API key with expiry (hidden): ').strip()
-    try:
-        cred = discover(key, addresses['public4'])
-        if cred['id'] != sid:
-            raise ValueError('Server ID mismatch')
-        info = read(cred, addresses['public4'])
-    except Exception:
-        raise SystemExit('Verify the HostHatch API key, server ID and primary IPv4. No key stored.')
-    print('HostHatch:',info['used'],info['total'],info['due_date'])
-    subprocess.run(['systemd-creds','encrypt','--name=hosthatch','-','meter.cred'],
-                   input=json.dumps(cred).encode(),check=True)
-    addresses['server_id']=sid
-    Path('app/site.json').write_text(json.dumps(addresses))
-    Path('binaries').mkdir()
-    binaries(Path('binaries'))
+
+def prepare():
+    addresses = json.loads(Path('app/site.json').read_text())
+    peers = json.loads(Path('peers.json').read_text())
     generate('generated',Path('binaries/mihomo'),addresses,peers)
     output('binaries/mihomo','-t','-d',str(ROOT/'generated'),'-f',str(ROOT/'generated/reality.json'))
-    Path('nginx.conf').write_text((ROOT/'templates/clash-sub-public.conf').read_text().replace('@PUBLIC4@',addresses['public4']))
-    Path('public4').write_text(addresses['public4'])
 
-if __name__=='__main__':
+
+def preflight():
+    ips = site()
+    Path('public.json').write_text(json.dumps(ips))
+    Path('public4').write_text(ips['public4'])
+    Path('nginx.conf').write_text((ROOT/'templates/clash-sub-public.conf').read_text().replace('@PUBLIC4@',ips['public4']))
+    Path('binaries').mkdir()
+    binaries(Path('binaries'))
+
+
+if __name__ == '__main__':
     os.umask(0o077)
-    prepare(sys.argv[1])
+    if sys.argv[1] == 'preflight':
+        preflight()
+    else:
+        prepare()

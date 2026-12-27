@@ -1,50 +1,54 @@
 #!/bin/bash
 set -euo pipefail
 umask 077
-sid=$1
-[[ $sid =~ ^[A-Za-z0-9_-]+$ ]]
-source /etc/os-release
-[[ $ID == ubuntu && $VERSION_ID == 24.04 && $(uname -m) == x86_64 ]] || { echo "Requires Ubuntu 24.04 amd64"; exit 1; }
-for path in /var/lib/clash-sub-api /etc/nginx/conf.d/hh-acme.conf /opt/hh-certbot /etc/letsencrypt/live/hosthatch-ip /etc/hosthatch-nodes /etc/nginx/conf.d/clash-sub-public.conf /opt/clash-sub-api /etc/credstore.encrypted/hosthatch /etc/systemd/system/clash-sub-api.service /opt/hh-nodes; do
-  [[ ! -e $path ]] || { echo "Existing $path. Refusing fresh install."; exit 1; }
-done
-if ss -Hlnut | awk '{print $5}' | grep -Eq ':(80|443|8443|8444|18797|2222)$'; then
-  echo "Required ports in use. Use a clean VPS."; exit 1
-fi
-for account in hh-forward hh-node hhmeter clashsub; do
-  if id "$account" &>/dev/null; then echo "Existing $account. Refusing fresh install."; exit 1; fi
-done
-echo "New Ubuntu deployment: install nginx, Python YAML, OpenSSH, Tailscale and Certbot; request a short-lived IP certificate."
-echo 'Review the subscriber agreement at https://letsencrypt.org/repository/'
-read -r -p 'Accept the ACME terms and start? [yes/no] ' agree
-[[ $agree == yes ]]
-export DEBIAN_FRONTEND=noninteractive
-umask 022
-apt-get update -qq
-apt-get install -y iproute2 nginx python3-yaml openssh-server curl ca-certificates openssl python3-venv
-if ! command -v tailscale >/dev/null; then
-  curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg -o /usr/share/keyrings/tailscale-archive-keyring.gpg
-  curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/noble.tailscale-keyring.list -o /etc/apt/sources.list.d/tailscale.list
+pending=/var/lib/ht-setup-pending
+if [[ ! -f $pending ]]; then
+  source /etc/os-release
+  [[ $ID == ubuntu && $VERSION_ID == 24.04 && $(uname -m) == x86_64 ]] || { echo "Requires Ubuntu 24.04 amd64"; exit 1; }
+  for path in /var/lib/clash-sub-api /etc/nginx/conf.d/hh-acme.conf /opt/hh-certbot /etc/letsencrypt/live/hosthatch-ip /etc/hosthatch-nodes /etc/nginx/conf.d/clash-sub-public.conf /opt/clash-sub-api /etc/credstore.encrypted/hosthatch /etc/systemd/system/clash-sub-api.service /opt/hh-nodes; do
+    [[ ! -e $path ]] || { echo "Existing $path. Refusing fresh install."; exit 1; }
+  done
+  if ss -Hlnut | awk '{print $5}' | grep -E ':(80|443|8443|8444|10443|10444|10445|10446|18797|2222)$' >/dev/null; then
+    echo "Required ports in use. Use a clean VPS."; exit 1
+  fi
+  for account in hh-forward hh-node hhmeter clashsub; do
+    if id "$account" &>/dev/null; then echo "Existing $account. Refusing fresh install."; exit 1; fi
+  done
+  echo "New Ubuntu deployment: install nginx, Python YAML, OpenSSH, Tailscale and Certbot; request a short-lived IP certificate."
+  echo 'Review the subscriber agreement at https://letsencrypt.org/repository/'
+  read -r -p 'Accept the ACME terms and start? [yes/no] ' agree
+  [[ $agree == yes ]]
+  export DEBIAN_FRONTEND=noninteractive
+  umask 022
   apt-get update -qq
-  apt-get install -y tailscale
+  apt-get install -y iproute2 nginx python3-yaml openssh-server curl ca-certificates openssl python3-venv
+  if ! command -v tailscale >/dev/null; then
+    curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg -o /usr/share/keyrings/tailscale-archive-keyring.gpg
+    curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/noble.tailscale-keyring.list -o /etc/apt/sources.list.d/tailscale.list
+    apt-get update -qq
+    apt-get install -y tailscale
+  fi
+  systemctl enable --now tailscaled nginx
+  python3 -m venv /opt/hh-certbot
+  /opt/hh-certbot/bin/pip install -q certbot==5.9.0
+  umask 077
+  touch "$pending"
 fi
-systemctl enable --now tailscaled nginx
-tailscale up --timeout=10m
-python3 -m venv /opt/hh-certbot
-/opt/hh-certbot/bin/pip install -q certbot==5.9.0
-umask 077
-python3 deploy/prepare.py "$sid"
+[[ ! -e /var/lib/clash-sub-api/snapshot.json ]]
+python3 deploy/prepare.py preflight
 ip=$(cat public4)
 install -d -m755 /var/lib/hh-acme
 echo "server { listen 80; server_name $ip; location /.well-known/acme-challenge/ { root /var/lib/hh-acme; } location / { return 404; } }" > /etc/nginx/conf.d/hh-acme.conf
 nginx -t
 systemctl reload nginx
 umask 022
-/opt/hh-certbot/bin/certbot certonly --non-interactive --agree-tos --register-unsafely-without-email --webroot -w /var/lib/hh-acme --preferred-challenges http --required-profile shortlived --cert-name hosthatch-ip --ip-address "$ip"
+/opt/hh-certbot/bin/certbot certonly --keep-until-expiring --non-interactive --agree-tos --register-unsafely-without-email --webroot -w /var/lib/hh-acme --preferred-challenges http --required-profile shortlived --cert-name hosthatch-ip --ip-address "$ip"
 umask 077
 install -m644 nginx.conf /etc/nginx/conf.d/clash-sub-public.conf
-if ! nginx -t; then rm -f /etc/nginx/conf.d/clash-sub-public.conf; exit 1; fi
-systemctl reload nginx
+bash deploy/setup-route.sh
+python3 deploy/wizard.py fresh
+python3 deploy/prepare.py generate
+rm -f "$pending"
 for name in hh-forward hh-node hhmeter clashsub; do
   useradd -r -M -U -d /nonexistent -s /usr/sbin/nologin "$name"
 done

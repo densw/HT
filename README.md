@@ -24,12 +24,19 @@ bash <(curl -fsSL https://raw.githubusercontent.com/densw/HT/main/install.sh)
 | 仅 Tailscale | TCP 2222 | 单独授权的 SSH 转发，无交互 Shell |
 | 仅回环 | TCP 18797 | 本地 API，无需开放 |
 
-首次安装由终端依次引导完成。安装脚本以 root 运行，建议先[检查脚本](install.sh)并做好新机快照。
+## 网页初始化
 
-1. 输入 HostHatch 控制台网址中 `/servers/` 后的服务器 ID，确认同意证书协议。
-2. 打开终端给出的 Tailscale 官方授权链接，让 VPS 加入自己的网络。还没有电脑设备时，SSH 白名单直接回车跳过。
-3. 在 [HostHatch 个人设置](https://console.hosthatch.com/users/profile/) 的 API Keys 中创建专用密钥，勾选 Read-only 并指定到期日。在 SSH 隐藏提示中输入一次。密钥可读取账户下的项目，请勿发送到聊天或写入命令。安装时通过公网 IPv4 匹配项目和服务器并检查 ID，凭据由 systemd-creds 加密保存。
-4. 安装完成后保存终端显示的面板和订阅链接。链接含访问凭据，请勿分享或截图公开。每台 VPS 独立生成密钥、证书和订阅令牌。
+1. 先[检查脚本](install.sh)并做好新机快照。在 SSH 终端确认签发证书的协议。安装程序准备环境和 HTTPS，输出有效期 20 分钟的专属链接。保持 SSH 连接，浏览器打开完整链接。刷新页面需要用终端里的链接重新打开。
+2. 在网页点 **申请 API Key**，进入 [HostHatch 个人设置](https://console.hosthatch.com/users/profile/) 的 API Keys。为当前机器单独创建密钥，勾选 Read-only 并指定到期日。按控制台提示验证身份。复制仅显示一次的密钥，返回向导点击粘贴，或使用 Ctrl+V、⌘V、手机长按粘贴。只读与到期日由你在控制台确认，查询接口不提供这两项权限信息。
+3. 查看各项目下的 VPS，核对项目、主 IPv4 和服务器 ID。仅允许绑定当前机器的公网主 IPv4，已有机器同时检查原 ID。未匹配或匹配多台时停止。确认单台 VPS 的用量、总额度和续费日，计量不混用其他服务器的流量池。
+4. 点 **开始连接 Tailscale**，打开官方授权链接，选择目标网络。需要审批时请在 Machines 批准该 VPS。回到向导，等待双栈地址出现。电脑或手机也需登录同一网络。只有使用 SSH 转发节点时才需要勾选可信设备，可留空并稍后通过 `--authorize` 授权。
+5. 保存后回到 SSH 终端等待安装完成，私下保存面板和订阅链接。密钥经 HTTPS 交给当前 VPS，由 systemd-creds 加密保存。不要转发配置链接、密钥或订阅地址。若在提交前超时或断线，可重新执行安装命令。
+
+已安装的 VPS 可在面板点击 **初始化配置** 查看说明。在对应 VPS 的 SSH 终端执行下方命令即可重新开启限时向导。普通订阅链接没有配置权限。此模式仅更新匹配的账单凭据，检查现有 Tailscale 双栈地址并保留原有 SSH 授权和订阅。无需为了升级重新输入密钥。
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/densw/HT/main/install.sh) --setup
+```
 
 ## Windows 和 macOS
 

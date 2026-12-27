@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light">
+<title>初始化配置 · Hosthatch</title>
+<style>
+:root{--bg:#f4f7fc;--ink:#172b4d;--muted:#596b87;--blue:#245bdb;--soft:#e8effd;--line:#dbe4f2;--green:#13725f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+header{background:white;border-bottom:1px solid var(--line)}
+.bar,.brand,.actions,.input,.row,.note,.link,.command,button{display:flex;align-items:center;gap:10px}
+.bar{max-width:1100px;margin:auto;justify-content:space-between;padding:17px 26px}
+.brand{font:700 23px "Segoe UI",sans-serif;color:var(--blue);letter-spacing:-.6px}
+.brand span{display:grid;place-items:center;width:37px;height:37px;border-radius:11px;color:white;background:var(--blue);font-size:26px}
+#clock{font-variant-numeric:tabular-nums}
+main{width:min(680px,94%);margin:clamp(24px,5vh,60px) auto}
+ol{display:flex;padding:0;margin:0 6px 22px;list-style:none;align-items:center;gap:14px;color:var(--muted);font-size:14px;font-weight:600}
+li{display:flex;align-items:center;gap:9px}
+li+li{flex:1}
+li+li:before{content:"";flex:1;border-top:2px solid var(--line);margin-right:5px}
+li span{font:600 15px "Segoe UI",sans-serif;width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:white}
+li[aria-current],a{color:var(--blue)}
+li[aria-current] span{background:var(--blue);color:white;border-color:var(--blue)}
+li.done{color:var(--green)}
+li.done span{background:#e0f5ef;border-color:#cbe9e0}
+.card{background:white;border:1px solid var(--line);border-radius:20px;padding:clamp(20px,5vw,36px);box-shadow:0 12px 34px #172b4d06}
+h1{font-size:25px;line-height:1.35;letter-spacing:-.4px;margin:0 0 10px}
+h2{font-size:16px;margin:22px 0 8px}
+p{margin:8px 0 16px;color:var(--muted)}
+small,.small{font-size:13px;color:var(--muted)}
+a{text-underline-offset:3px}
+button,input{font:inherit;color:inherit}
+button,.link{cursor:pointer;justify-content:center;background:white;font-size:14px;min-height:44px;padding:9px 16px;border:1px solid var(--line);font-weight:600;text-decoration:none;border-radius:10px}
+button:hover:not(:disabled),.link:hover{background:var(--bg);border-color:var(--blue)}
+.primary{background:var(--blue);color:white;border-color:transparent}
+.primary:hover:not(:disabled){background:#1649bd}
+button:disabled{cursor:default;opacity:.54}
+:focus-visible{outline:3px solid #80a5ff;outline-offset:3px}
+.actions{justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:22px;padding-top:20px}
+.note,.command,.summary{padding:15px 17px;background:var(--bg);border-radius:12px;margin:18px 0}
+.note,.command{justify-content:space-between;flex-wrap:wrap}
+.note .link{background:var(--blue);color:white}
+.note .link:hover{background:#1649bd}
+.command code{flex:1;min-width:180px;font-size:13px;user-select:all}
+code{font-family:Consolas,Menlo,monospace}
+.input{padding:4px 5px 4px 14px;border:1px solid #b9c9e0;border-radius:12px;margin:6px 0 12px}
+.input:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--soft)}
+#key{width:100%;min-width:0;outline:0;border:none;font-size:16px;padding:5px 0}
+#paste{flex:none;min-height:40px;color:var(--blue);background:var(--soft);border:none}
+.row{cursor:pointer;font-size:14px;align-items:flex-start;gap:9px;min-height:36px;padding:5px 0}
+.row input{margin:3px 0 0;width:17px;height:17px;accent-color:var(--blue);flex:none}
+.item{padding:12px 15px;border:1px solid var(--line);border-radius:12px;margin-top:8px}
+.row span{flex:1;min-width:0}
+.row small{display:block}
+.item:has(:checked){border-color:var(--blue);background:#f6f9ff}
+.item:has(:disabled){cursor:default;color:var(--muted);background:var(--bg)}
+.tag{font-weight:600;color:var(--green);font-size:13px}
+.summary{display:flex;gap:14px;flex-wrap:wrap}
+.summary div{flex:1 1 145px}
+.summary b{display:block}
+#notice{margin:12px 0 0;padding:12px 16px;border-radius:10px;background:#fff3e6;color:#8c430b;font-size:14px}
+#foot{margin:16px auto;text-align:center;font-size:13px}
+#auth{margin:10px 0}
+#progress{color:var(--blue);text-align:center}
+[hidden]{display:none!important}
+@media(max-width:540px){
+ .bar{padding:12px 16px}.brand{font-size:20px;gap:7px}.brand span{width:32px;height:32px;font-size:23px}
+ .bar small{font-size:12px}ol{gap:5px;font-size:12px;margin:0 0 16px}
+ li{gap:4px}li span{height:23px;width:23px;font-size:12px}li+li:before{margin:0}
+ h1{font-size:22px}body{font-size:14px}.card{padding:20px 17px;border-radius:15px}
+ .actions{gap:7px}.actions button,.actions a{flex:auto;padding:9px}
+ .summary div{flex-basis:116px}.note .link,.command button{width:100%}
+ .row{font-size:13px}.tag{font-size:12px}.item{padding:11px 10px}
+}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="brand"><span>H</span>Hosthatch</div><small id="clock">初始化配置</small></div></header>
+<main>
+<ol id="steps" aria-label="配置进度" hidden>
+<li><span>1</span>API Key</li><li><span>2</span>核对 VPS</li><li><span>3</span>Tailscale</li>
+</ol>
+<div class="card">
+<noscript>请开启 JavaScript 再打开 SSH 终端给出的配置链接。</noscript>
+<section id="guide" hidden>
+<h1>开启网页配置</h1>
+<p id="reason">首次安装时，请打开 SSH 终端显示的临时链接。配置过的 VPS 可用以下命令重新开启向导。</p>
+<div class="command"><code id="cmd">bash &lt;(curl -fsSL https://raw.githubusercontent.com/densw/HT/main/install.sh) --setup</code><button id="copy">复制命令</button></div>
+<p class="small">在目标 VPS 上以 root 身份运行，保持 SSH 连接。不要转发临时链接。</p>
+<h2>提前准备</h2>
+<p>在 <a href="https://console.hosthatch.com/users/profile/" target="_blank" rel="noopener noreferrer">HostHatch 个人设置 ↗</a> 创建有到期日的只读 API Key。准备好用于登录 VPS 和客户端的同一个 Tailscale 网络。</p>
+</section>
+<section id="access" hidden>
+<h1>连接 HostHatch 账户</h1>
+<p>用只读密钥查找这台 VPS，同步每月用量、流量额度和续费日。</p>
+<div class="note"><div><b>个人设置 → API Keys</b><br><small>为这台 VPS 单独创建一个密钥</small></div>
+<a class="link" href="https://console.hosthatch.com/users/profile/" target="_blank" rel="noopener noreferrer">申请 API Key ↗</a></div>
+<p>填好名称，设置到期日，勾选 <b>Read-only</b>，点击 <b>Create key</b>。若提示验证，请先确认密码。密钥只显示一次，请立即复制。</p>
+<form id="keyForm" autocomplete="off">
+<label for="key"><b>HostHatch API Key</b></label>
+<div class="input"><input type="password" id="key" autocomplete="new-password" spellcheck="false" required maxlength="512" placeholder="在这里粘贴密钥" autocapitalize="none"><button type="button" id="paste">粘贴</button></div>
+<label class="row"><input id="readOnly" type="checkbox" required>我已勾选只读权限，并设置了密钥到期日</label>
+<div class="actions"><button class="primary">验证并查找 VPS →</button></div>
+</form>
+</section>
+<section id="servers" hidden>
+<h1>核对当前 VPS</h1>
+<p>仅可选择公网 IPv4 与当前服务器一致的实例。请同时核对项目和服务器 ID。</p>
+<div id="matches"></div>
+<div id="billing" class="summary" hidden></div>
+<div class="actions"><button id="changeKey">更换密钥</button><button id="select" class="primary">读取用量与续费日</button></div>
+</section>
+<section id="network" hidden>
+<h1>连接 Tailscale</h1>
+<p>把 VPS 加入你常用的网络。在电脑或手机上登录同一网络，才能使用订阅中的 Tailscale 节点。</p>
+<div class="note"><div><b id="state">正在检查连接…</b><div class="small" id="address"></div></div><button id="refresh">重新检查</button></div>
+<p id="hint"></p>
+<a id="auth" class="link primary" target="_blank" rel="noopener noreferrer" hidden>打开 Tailscale 授权页 ↗</a>
+<button id="start" class="primary" hidden>开始连接 Tailscale</button>
+<div id="grant" hidden>
+<h2>允许 SSH 转发的设备 <small>可选</small></h2>
+<p class="small">仅勾选你信任的同账户设备。留空可稍后授权。新设备登录后，点“重新检查”刷新列表。</p>
+<div id="peers"></div>
+</div>
+<div class="actions"><button id="back">返回核对</button><button class="primary" id="finish" disabled>保存并继续安装</button></div>
+</section>
+<section id="done" hidden><h1 id="success">配置已提交</h1><p id="result"></p>
+<h2>连接你的设备</h2>
+<p>在 <a href="https://tailscale.com/download" target="_blank" rel="noopener noreferrer">Tailscale 客户端 ↗</a> 登录 VPS 所在的网络，再导入系统 Tailscale 订阅。使用 Clash 内置订阅时，测试一个 Tail 节点，在信息日志中打开登录链接完成授权。</p></section>
+<div id="progress" role="status">正在检查配置链接…</div>
+<div id="notice" role="alert" hidden></div>
+</div>
+<p id="foot"></p>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let token=location.hash.slice(1).replace(/^token=/,'');
+history.replaceState(null,'',location.pathname);
+let context,deadline,clock,poll,page,choice,busy=false;
+const warn=msg=>{$('notice').textContent=msg;$('notice').hidden=!msg};
+function show(id){
+  clearTimeout(poll);
+  page=id;
+  document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==id);
+  const index=['access','servers','network'].indexOf(id);
+  $('steps').hidden=index<0;
+  document.querySelectorAll('li').forEach((li,i)=>{
+    li.classList.toggle('done',i<index);
+    li.firstChild.textContent=i<index?'✓':String(i+1);
+    if(i===index)li.setAttribute('aria-current','step');
+    else li.removeAttribute('aria-current');
+  });
+  warn('');
+  $('progress').hidden=true;
+  window.scrollTo(0,0);
+}
+function clearSession(){
+  clearInterval(clock);
+  clearTimeout(poll);
+  token='';
+  $('key').value='';
+  $('auth').removeAttribute('href');
+  for(const id of ['matches','peers','billing'])$(id).replaceChildren();
+  $('clock').textContent='初始化配置';
+  $('foot').textContent='';
+}
+function guide(reason){
+  clearSession();
+  if(reason)$('reason').textContent=reason;
+  show('guide');
+}
+async function api(action,body={}){
+  const r=await fetch('/setup/'+action,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+    body:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(75000)});
+  const d=await r.json().catch(()=>null);
+  if(!d||!r.ok||d.error){
+    const tip=d?.error||'连接失败，请检查网络后重试。';
+    if(!d&&[401,403,404,410].includes(r.status))guide('配置链接已失效。请从 SSH 终端获取有效链接。');
+    throw new Error(tip);
+  }
+  return d;
+}
+async function run(task,label=''){
+  if(busy)return;
+  busy=true;
+  warn('');
+  clearTimeout(poll);
+  const controls=document.querySelectorAll('section:not([hidden]) button:enabled,section:not([hidden]) input:enabled');
+  controls.forEach(e=>e.disabled=true);
+  $('progress').textContent=label;
+  $('progress').hidden=!label;
+  try{await task()}
+  catch(e){warn(e.name==='Error'?e.message:'请求未完成，请检查网络后重试。')}
+  finally{
+    controls.forEach(e=>e.disabled=false);
+    $('progress').hidden=true;
+    busy=false;
+    if(page==='network')$('finish').disabled=!ready;
+  }
+}
+function element(tag,text,cls){
+  const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;
+}
+function row(title,detail,type,value){
+  const label=element('label','','row item'),input=document.createElement('input');
+  input.type=type;input.value=value;input.name=type;
+  const name=element('span',title);
+  name.append(element('small',detail));label.append(input,name);
+  return {label,input};
+}
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('cmd').textContent);$('copy').textContent='已复制'}
+  catch{warn('请长按或选中上方命令并复制。')}
+};
+$('paste').onclick=async()=>{
+  try{
+    const value=(await navigator.clipboard.readText()).trim();
+    if(page!=='access'||busy)return;
+    if(!value||value.length>512)throw new Error();
+    $('key').value=value;warn('');
+  }catch{$('key').focus();warn('请在输入框中长按粘贴，或按 Ctrl+V / ⌘V。')}
+};
+function setChoice(next){
+  choice=next;
+  $('billing').hidden=true;
+  $('select').textContent='读取用量与续费日';
+  $('select').disabled=!choice;
+  warn('');
+}
+$('keyForm').onsubmit=e=>{
+  e.preventDefault();
+  run(async()=>{
+    const key=$('key').value.trim();
+    $('key').value='';
+    if(!key)throw new Error('请先粘贴 API Key。');
+    const {servers}=await api('discover',{key});
+    if(!token)return;
+    show('servers');
+    $('matches').replaceChildren();
+    setChoice(null);
+    const matches=[];
+    for(const server of servers){
+      const {ip,id,name,project}=server;
+      const ok=server.match&&ip===context.ip&&(!context.id||String(id)===String(context.id));
+      const {label,input}=row((name||'VPS')+' · '+(ip||'无公网 IPv4'),project+' · ID '+id,'radio',id);
+      input.disabled=!ok;
+      input.onchange=()=>setChoice(server);
+      if(ok){matches.push({input,server});label.append(element('span','匹配','tag'))}
+      $('matches').append(label);
+    }
+    if(matches.length===1){matches[0].input.checked=true;setChoice(matches[0].server)}
+    else if(!matches.length)warn('没有匹配的服务器。请核对本机公网 IPv4、服务器 ID 和密钥所属账户。');
+  },'正在核对项目和服务器…');
+};
+$('changeKey').onclick=()=>{$('readOnly').checked=false;show('access')};
+$('select').onclick=()=>{
+  if(!choice)return;
+  if(!$('billing').hidden){show('network');check();return}
+  run(async()=>{
+    const d=await api('select',{id:choice.id,project:choice.project});
+    if(!token)return;
+    $('billing').replaceChildren();
+    for(const [name,value] of [['已用 / 总额度',d.used+' / '+d.total],['续费日期',d.due_date]]){
+      const part=document.createElement('div');part.append(element('small',name),element('b',value));$('billing').append(part)
+    }
+    $('billing').hidden=false;
+    $('select').textContent='确认并配置 Tailscale →';
+  },'正在检查这台 VPS 的账单…');
+};
+let ready=false;
+function check(action='tail'){
+  run(async()=>{
+    ready=false;
+    const info=await api(action);
+    if(!token)return;
+    const {state,url,hostname,tail4,tail6,peers=[]}=info;
+    ready=state==='Running'&&!!tail4&&!!tail6;
+    $('state').textContent=ready?'已连接 · '+(hostname||'VPS'):({NeedsLogin:'等待登录',NeedsMachineAuth:'等待设备审批',Stopped:'未启动'})[state]||'正在连接';
+    $('address').textContent=[tail4,tail6].filter(Boolean).join(' · ');
+    $('grant').hidden=!ready||context.existing;
+    $('auth').hidden=true;$('auth').removeAttribute('href');
+    if(state==='NeedsMachineAuth'){
+      $('auth').href='https://login.tailscale.com/admin/machines';
+      $('auth').textContent='打开设备审批页 ↗';$('auth').hidden=false;
+    }else if(!ready&&url&&/^https:\/\/login\.tailscale\.com\//.test(url)){
+      $('auth').href=url;$('auth').textContent='打开 Tailscale 授权页 ↗';$('auth').hidden=false;
+    }
+    $('start').hidden=ready||!$('auth').hidden||state==='Starting';
+    $('hint').textContent=ready?(context.existing?'已保留原设备授权。保存后会更新此 VPS 的账单密钥。':'请确认上方设备与 Tailscale 后台一致。'):
+      state==='NeedsMachineAuth'?'请网络管理员在 Machines 中批准此 VPS，完成后返回。':
+      !$('auth').hidden?'在官方页面选择目标网络并授权 VPS，随后返回此页。我们会自动检查连接。':
+      state==='Starting'?'正在等待 VPS 的 Tailscale 地址…':'点击开始连接，获取此 VPS 的官方授权链接。';
+    const checked=new Set([...document.querySelectorAll('#peers :checked')].map(e=>e.value));
+    $('peers').replaceChildren();
+    if(!context.existing&&ready){
+      for(const p of peers){
+        const {label,input}=row(p.name,p.ip,'checkbox',p.ip);
+        input.checked=checked.has(p.ip);$('peers').append(label);
+      }
+      if(!peers.length)$('peers').append(element('small','暂无可选设备，可直接继续安装。'));
+    }
+    if(!ready&&$('start').hidden)poll=setTimeout(()=>check(),4000);
+  });
+}
+$('start').onclick=()=>check('start');
+$('refresh').onclick=()=>check();
+$('back').onclick=()=>{ready=false;$('finish').disabled=true;show('servers')};
+$('finish').onclick=()=>run(async()=>{
+  const peers=context.existing?[]:[...document.querySelectorAll('#peers :checked')].map(e=>e.value);
+  const response=await api('finish',{peers});
+  if(!response.ok)throw new Error('配置未保存，请重新核对。');
+  clearSession();
+  $('success').textContent=context.existing?'配置已更新':'配置已提交';
+  $('result').textContent=context.existing?'现有订阅地址保持不变。请返回面板查看同步结果。':'请保持 SSH 连接，等待安装完成，然后在终端中保存面板和订阅链接。';
+  show('done');
+},'正在保存配置，请勿关闭页面…');
+async function init(){
+  if(!token){guide();return}
+  try{context=await api('status')}
+  catch{guide('无法验证临时链接。请重新打开 SSH 终端给出的完整链接。');return}
+  $('foot').textContent='当前 VPS · '+context.ip+(context.id?' · ID '+context.id:'')+' · 刷新页面需重新打开临时链接';
+  if(context.existing)$('finish').textContent='保存配置';
+  deadline=Date.now()+context.remaining*1000;
+  const tick=()=>{
+    const s=Math.ceil((deadline-Date.now())/1000);
+    if(s<=0){guide('本次配置已超时。请从 SSH 终端获取新的临时链接。');return}
+    $('clock').textContent='剩余 '+Math.floor(s/60)+' 分 '+String(s%60).padStart(2,'0')+' 秒';
+  };
+  show('access');clock=setInterval(tick,1000);tick();
+}
+init();
+</script>
+</body>
+</html>
