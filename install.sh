@@ -7,12 +7,12 @@ main() {
         echo "请使用 root 登录 VPS 后执行。" >&2
         exit 1
     fi
-    local mode=${1:-install} sid='' revision='1e51a9b72b47074df7d51c054109bd1ee583b6e2'
+    local mode=${1:-install} sid='' revision='e5a3f5d973664018e88ff9f011930d7d1d08a0c9'
     local state=/var/lib/clash-sub-api
     case "$mode" in
         install)
             if [[ -e $state/snapshot.json ]]; then
-                echo '已检测到现有部署，未修改。更新请使用 --update。'
+                echo '已检测到现有部署，未修改。网页引导请用 --setup，更新请用 --update。'
                 exit 0
             fi
             source /etc/os-release
@@ -20,8 +20,6 @@ main() {
                 echo '需要 Ubuntu 24.04 x86_64 双栈 VPS。'; exit 1;
             }
             exec </dev/tty
-            read -r -p '输入 HostHatch 控制台 /servers/ 后的服务器 ID：' sid
-            [[ $sid =~ ^[a-zA-Z0-9_-]+$ ]] || { echo '无效 ID'; exit 1; }
             mode=init
             ;;
         --links)
@@ -30,14 +28,14 @@ main() {
             cat "$state/links.txt" >/dev/tty
             exit 0 ;;
         --authorize) exec </dev/tty ;;
-        --update|--check|--dry-run) mode=${mode#--} ;;
-        *) echo 'Usage: install.sh [--dry-run|--check|--update|--links|--authorize]'; exit 2 ;;
+        --setup|--update|--check|--dry-run) mode=${mode#--} ;;
+        *) echo 'Usage: install.sh [--dry-run|--check|--update|--links|--authorize|--setup]'; exit 2 ;;
     esac
     work=$(mktemp -d /var/tmp/ht.XXXXXXXXXX)
     trap 'rm -rf -- "$work"' EXIT
     cd "$work"
     curl --proto '=https' --retry 3 --max-time 120 -fsSL "https://codeload.github.com/densw/HT/tar.gz/$revision" -o ht.tgz
-    echo 'fc3905dc87cad03c52998d0f17ac4bdc75ac22322766d07f8de22bc8e9a5e19f  ht.tgz' | sha256sum -c -
+    echo 'f05f3b6e6374faf409ad985b4f736cd974ca6ac058823bc80097625896d1284a  ht.tgz' | sha256sum -c -
     tar -xzf ht.tgz --strip-components=1 --no-same-owner
     if [[ $mode == --authorize ]]; then
         python3 deploy/authorize.py
