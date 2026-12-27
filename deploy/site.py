@@ -12,4 +12,6 @@ for node in nodes:
         addr=ipaddress.ip_address(node['server'])
         site[('tail' if 'Tailscale' in node['name'] else 'public')+str(addr.version)]=str(addr)
 assert len(site)==5
+if current.exists() and json.loads(current.read_text()).get('tail_pending'):
+    site['tail_pending']=True
 Path('app/site.json').write_text(json.dumps(site))

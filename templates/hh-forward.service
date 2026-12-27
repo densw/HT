@@ -4,6 +4,7 @@ Wants=network-online.target tailscaled.service
 After=network-online.target tailscaled.service
 StartLimitIntervalSec=0
 [Service]
+ExecCondition=/usr/bin/grep -q "^ListenAddress 100[.]" /etc/hosthatch-nodes/sshd_config
 ExecStartPre=/usr/bin/install -d -m755 /run/sshd
 ExecStart=/usr/sbin/sshd -D -e -f /etc/hosthatch-nodes/sshd_config
 Restart=on-failure

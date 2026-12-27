@@ -6,7 +6,7 @@ import web_session
 import subscription_links
 import diagnostics
 from functools import lru_cache
-from profiles import expand
+from profiles import expand, public_only
 import json
 import os
 import re
@@ -24,6 +24,7 @@ PUBLIC4 = str(ipaddress.IPv4Address(SITE.get('public4','192.0.2.1')))
 PUBLIC6 = str(ipaddress.IPv6Address(SITE.get('public6','2001:db8::1')))
 TAIL4 = str(ipaddress.IPv4Address(SITE.get('tail4','100.64.0.1')))
 TAIL6 = str(ipaddress.IPv6Address(SITE.get('tail6','fd7a:115c:a1e0::1')))
+TAIL_PENDING = SITE.get('tail_pending', False)
 ORIGIN = 'https://' + PUBLIC4 + ':8443'
 HELPERS = {'/desktop/windows':'Hosthatch-Tailscale.ps1','/desktop/mac':'Hosthatch-Tailscale.command'}
 TRAFFIC = {'available': False}
@@ -50,14 +51,22 @@ def subscription_body(source, client):
 @lru_cache(maxsize=1)
 def combined(base, extra):
     # Cache only immutable content. Each request receives its own billing fields.
-    return json.dumps(expand(json.loads(base), json.loads(extra)), ensure_ascii=False)
+    data = expand(json.loads(base), json.loads(extra))
+    if TAIL_PENDING:
+        public_only(data, (PUBLIC4, PUBLIC6))
+    return json.dumps(data, ensure_ascii=False)
 
 
 def apply_meter(data):
     profile = data['subscriptions'][data['inventory']['current']]
     summary = profile['summary']
     assert summary['title'] == 'Hosthatch'
-    meter = json.loads(METER.read_text())
+    meter = json.loads(METER.read_text()) if METER.exists() else {}
+    if not meter.get('success_at'):
+        summary['usage'] = {'quota_known': False}
+        data['inventory']['subscriptions'][0]['usage'] = summary['usage']
+        profile['headers'].pop('subscription-userinfo', None)
+        return
     used, total = meter['used_bytes'], meter['total_bytes']
     stamp = meter['success_at']
     if total <= 0 or used < 0:
@@ -140,6 +149,8 @@ class Handler(BaseHTTPRequestHandler):
                 return speed_probe.handle(self)
             with LOCK:
                 trigger = Path('/run/clash-sub-api/refresh')
+                if not METER.exists():
+                    return self.respond(200, {'configured': False})
                 previous = json.loads(METER.read_text())['attempt_at']
                 if not trigger.exists() or time.time()-trigger.stat().st_mtime >= 5:
                     trigger.write_text(str(previous))
@@ -171,12 +182,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(303, b'', headers={'Location':'/'})
         elif not web_session.valid(self.headers):
             if url.path == '/':
-                return self.respond(200, (BASE/'setup.html').read_bytes(), 'text/html; charset=utf-8',
+                return self.respond(200, (BASE/'entry.html').read_bytes(), 'text/html; charset=utf-8',
                                     {'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"})
             return self.respond(401, {'error': 'Login required'})
         if url.path == '/api/diagnostics':
             return self.respond(200, diagnostics.report())
         if url.path in HELPERS:
+            if TAIL_PENDING:
+                return self.respond(409, {'error': 'Connect Tailscale first'})
             filename = HELPERS[url.path]
             content = (BASE / 'desktop' / filename).read_bytes().replace(b'__TAIL4__', TAIL4.encode('ascii'))
             return self.respond(200, content, 'application/octet-stream',
@@ -186,6 +199,8 @@ class Handler(BaseHTTPRequestHandler):
                 extra = DATA.with_name('extra.json')
                 if extra.exists() and not (url.path == '/subscription' and query.get('client') == ['legacy']):
                     data = json.loads(combined(json.dumps(data,ensure_ascii=False),extra.read_bytes()))
+                elif TAIL_PENDING:
+                    public_only(data, (PUBLIC4, PUBLIC6))
                 apply_meter(data)
             except (OSError, ValueError, KeyError, AssertionError):
                 return self.respond(503, {'error': 'HostHatch usage unavailable'})
@@ -211,6 +226,8 @@ class Handler(BaseHTTPRequestHandler):
             headers = dict(profile['headers'])
             headers['profile-web-page-url'] = ORIGIN + '/'
             client = client_type(query, self.headers.get('User-Agent', ''))
+            if TAIL_PENDING and client != 'ipv4':
+                client = 'public'
             headers.update({'Vary': 'User-Agent', 'X-Subscription-Client': client})
             if client == 'ipv4':
                 headers['profile-title'] = 'Hosthatch IPv4'
@@ -222,7 +239,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, body.encode(), 'text/yaml; charset=utf-8', headers)
         if url.path == '/':
             html = (BASE / 'dashboard.html').read_text(encoding='utf8')
-            for tag, value in [('TAIL4', TAIL4), ('TAIL6', TAIL6), ('PUBLIC4', PUBLIC4), ('PUBLIC6', PUBLIC6)]:
+            html = html.replace('__TAIL_PENDING__', json.dumps(TAIL_PENDING))
+            for tag, value in [('TAIL4', '' if TAIL_PENDING else TAIL4), ('TAIL6', '' if TAIL_PENDING else TAIL6),
+                               ('PUBLIC4', PUBLIC4), ('PUBLIC6', PUBLIC6)]:
                 html = html.replace('__'+tag+'__', value)
             html = html.replace('__SUB_VERSION__', subscription_links.version(data['token']))
             html = html.replace('__SUB_TOKEN__', quote(data['token'], safe=''))

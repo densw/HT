@@ -46,7 +46,6 @@ umask 022
 umask 077
 install -m644 nginx.conf /etc/nginx/conf.d/clash-sub-public.conf
 bash deploy/setup-route.sh
-python3 deploy/wizard.py fresh
 python3 deploy/prepare.py generate
 rm -f "$pending"
 for name in hh-forward hh-node hhmeter clashsub; do
@@ -59,21 +58,12 @@ install -m600 generated/{host,sshd_config} /etc/hosthatch-nodes/
 install -m640 -g hh-forward generated/authorized_keys /etc/hosthatch-nodes/
 install -d -m750 -g clashsub /var/lib/clash-sub-api
 install -d -m700 /etc/credstore.encrypted
-install -m600 meter.cred /etc/credstore.encrypted/hosthatch
 install -m644 app/*.py app/site.json /opt/clash-sub-api/
 install -m644 templates/hh-* templates/hosthatch-meter.service /etc/systemd/system/
 install -d -m755 /run/sshd
 /usr/sbin/sshd -t -f /etc/hosthatch-nodes/sshd_config
 install -m640 -g clashsub generated/snapshot.json /var/lib/clash-sub-api/
-python3 - <<'PY'
-import json,pathlib
-p=pathlib.Path('/var/lib/clash-sub-api/snapshot.json')
-t=json.loads(p.read_text())['token']
-url='https://'+pathlib.Path('public4').read_text()+':8443'
-p.with_name('links.txt').write_text(url+'/'+'\n'+url+'/subscription?client=public&token='+t+'\n'+url+'/subscription?client=tail&token='+t+'\n'+url+'/subscription?token='+t+'\n')
-PY
-echo "Private panel and subscription URLs: /var/lib/clash-sub-api/links.txt (root only)"
 systemctl daemon-reload
-systemctl enable --now hh-reality.service hh-hy@4.service hh-hy@6.service hh-forward.service hh-cert.timer
-systemctl start hosthatch-meter.service
-systemctl is-active hh-reality.service hh-hy@4.service hh-hy@6.service hh-forward.service
+systemctl enable hh-forward.service
+systemctl enable --now hh-reality.service hh-hy@4.service hh-hy@6.service hh-cert.timer
+systemctl is-active hh-reality.service hh-hy@4.service hh-hy@6.service

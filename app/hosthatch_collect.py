@@ -12,18 +12,24 @@ def amount(s):
 
 def main():
     path=Path(os.environ['STATE_DIRECTORY'])/'usage.json'
+    credentials = os.environ.get('CREDENTIALS_DIRECTORY')
+    if not credentials or not (Path(credentials)/'hosthatch').exists():
+        return 0
     try:
         data=json.loads(path.read_text())
     except (OSError,ValueError):
         data={}
     try:
-        secret = (Path(os.environ['CREDENTIALS_DIRECTORY'])/'hosthatch').read_text().strip()
+        secret = (Path(credentials)/'hosthatch').read_text().strip()
         site = json.loads(Path(__file__).with_name('site.json').read_text())
         if secret.startswith('{'):
             cred = json.loads(secret)
             ip = cred.get('billing_ip',site['public4'])
+            target = dict(billing_ip=ip, billing_id=cred['id'], billing_project=cred['project'])
+            if any(k in data and data[k] != v for k,v in target.items()):
+                data = {}
             values = read(cred, ip)
-            values.update(billing_ip=ip, billing_id=cred['id'], billing_project=cred['project'])
+            values.update(target)
         else:
             # Existing installations retain their collector until a verified migration.
             from hosthatch_traffic import get_traffic

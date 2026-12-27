@@ -1,0 +1,25 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Hosthatch · 服务面板</title>
+<style>
+body{background:#f4f7fc;color:#172b4d;font:16px/1.7 system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:95vh}
+main{background:white;border:1px solid #e2e9f3;border-radius:18px;padding:32px;width:min(80vw,390px);box-sizing:border-box}
+b{color:#245bdb;font-size:22px}h1{font-size:20px;margin:24px 0 6px}p{color:#566e8f;margin:0}
+</style></head><body><main><b>Hosthatch</b><h1 id="title">打开服务面板</h1>
+<p id="message" role="status">请使用部署时生成的面板专属链接。订阅地址仅用于客户端更新。</p></main>
+<script>
+(async()=>{
+ const key=new URLSearchParams(location.hash.slice(1)).get('token');
+ history.replaceState(null,'','/');
+ if(!key)return;
+ const message=document.getElementById('message');
+ message.textContent='正在打开面板…';
+ try{
+   const result=await fetch('/setup/admin/open',{method:'POST',credentials:'same-origin',redirect:'error',
+     headers:{'Content-Type':'application/json'},body:JSON.stringify({key}),cache:'no-store'});
+   if(result.ok){location.replace('/');return}
+   if(result.status===401){message.textContent='面板链接无效，请使用部署时提供的完整面板链接。';return}
+ }catch{}
+ message.textContent='连接失败，请稍后重新打开面板专属链接。';
+})();
+</script></body></html>

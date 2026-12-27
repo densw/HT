@@ -36,9 +36,11 @@ def site():
 
 
 def prepare():
-    addresses = json.loads(Path('app/site.json').read_text())
-    peers = json.loads(Path('peers.json').read_text())
-    generate('generated',Path('binaries/mihomo'),addresses,peers)
+    # Keep private listener keys ready, bound only to loopback until authorized.
+    addresses = json.loads(Path('public.json').read_text())
+    addresses.update(server_id='unconfigured',tail_pending=True,tail4='127.0.0.1',tail6='::1')
+    Path('app/site.json').write_text(json.dumps(addresses))
+    generate('generated',Path('binaries/mihomo'),addresses,[])
     output('binaries/mihomo','-t','-d',str(ROOT/'generated'),'-f',str(ROOT/'generated/reality.json'))
 
 

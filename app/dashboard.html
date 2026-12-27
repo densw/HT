@@ -86,12 +86,13 @@ body:has(#speed[open],#diag[open]){overflow:hidden}
 @media(max-width:600px){.nodes{grid-template-columns:1fr}#diag{padding:17px}#diagServer{grid-template-columns:1fr}.diagGrid{gap:5px 14px}.diagItem{font-size:12px}#diagBrowser .diagItem{flex-direction:column;gap:1px}#diag .diagSection{padding:11px 0}}
 #logout{display:inline-flex;align-items:center;min-height:36px;padding:0 4px;color:var(--blue);background:none;border:0;font:inherit;font-weight:600}
 .quota-note{flex-wrap:wrap;align-items:center}
+#billingSetup{margin:18px 0}#billingSetup p{margin-bottom:12px;font-size:14px;line-height:1.7}#billingSetup a{color:var(--blue)}
 </style></head><body>
 <header><div class="wrap top"><a class="brand" href="#" aria-label="Hosthatch 服务面板"><span class="mark" aria-hidden="true">H</span><strong>Hosthatch</strong><small>服务面板</small></a><nav class="panel-nav" aria-label="面板工具"><button id="tailOpen" hidden aria-haspopup="dialog"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><g><circle cx="4" cy="4" r="3"/><circle cx="12" cy="4" r="3"/><circle cx="20" cy="4" r="3"/><circle cx="4" cy="20" r="3"/><circle cx="20" cy="20" r="3"/></g><circle cx="4" cy="12" r="3"/><circle cx="12" cy="12" r="3"/><circle cx="20" cy="12" r="3"/><circle cx="12" cy="20" r="3"/></svg>Tailscale 配置</button><a class="btn settings" href="/setup/"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3m4 0h9M4 17h9m4 0h3"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>管理设置</a></nav><div class="online" role="status"><span class="dot" id="statusDot"></span><span id="serviceStatus">正在连接</span></div></div></header>
 <main class="wrap"><div class="intro"><div class="homeHeading"><div><h1>服务概览</h1><p class="muted">Hosthatch · 日本东京</p></div>
 <button hidden id="addHome" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 12h10M12 7v10"/></svg>添加到主屏幕</button></div><div class="actions"><button class="primary" id="copy">复制订阅地址</button><button id="speedOpen" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 19a10 10 0 1 1 18 0H3Z M12 14l5-6"/><circle cx="12" cy="14" r="1.5"/></svg>测速</button><button id="diagOpen" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>网络诊断</button><a class="btn" id="download" download="Hosthatch.yaml">下载配置</a><button id="refresh">↻ 刷新</button></div></div>
 <div id="error" class="error" role="alert" hidden></div><div id="copyFallback" class="copy-fallback" hidden><label for="subscriptionUrl">长按或选择后复制订阅地址</label><input id="subscriptionUrl" readonly></div>
-<div class="hero"><section class="card quota" aria-labelledby="quotaTitle"><div class="card-label"><span id="quotaTitle">本期套餐用量</span><span class="tag" id="meterStatus">同步中</span></div><div class="amount"><strong class="big" id="used">—</strong><span class="unit">GB</span><span class="denom">/ <span id="total">—</span></span></div><div class="ticks" id="ticks" role="progressbar" aria-label="套餐已用比例" aria-valuemin="0" aria-valuemax="100"></div><div class="meter-label"><span id="percent">正在读取用量</span><span id="remaining">—</span></div><div class="quota-note"><span><button id="logout">退出登录</button> · 打开及每小时同步</span><span id="quotaUpdated">—</span></div></section>
+<div class="hero"><section class="card quota" aria-labelledby="quotaTitle"><div class="card-label"><span id="quotaTitle">本期套餐用量</span><span class="tag" id="meterStatus">同步中</span></div><div id="billingSetup" hidden><p class="muted">连接 HostHatch，查看本期用量和剩余额度。未配置账单也可以正常使用订阅。</p><a href="/setup/" class="btn">配置 API Key →</a></div><div class="amount"><strong class="big" id="used">—</strong><span class="unit">GB</span><span class="denom">/ <span id="total">—</span></span></div><div class="ticks" id="ticks" role="progressbar" aria-label="套餐已用比例" aria-valuemin="0" aria-valuemax="100"></div><div class="meter-label"><span id="percent">正在读取用量</span><span id="remaining">—</span></div><div class="quota-note"><span><button id="logout">退出登录</button><span id="syncHint"> · 打开及每小时同步</span></span><span id="quotaUpdated">—</span></div></section>
 <section class="card expiry" aria-labelledby="expiryTitle"><div><div class="card-label"><span id="expiryTitle">套餐到期时间</span><span class="tag" id="expiryBadge">读取中</span></div><div class="date" id="expiryDate">—</div><p class="muted small">下次付款日 · 北京时间当日结束</p></div><div class="expiry-foot"><span class="days" id="days">—</span><span>Hosthatch · 东京</span></div></section></div>
 <section class="card traffic" aria-label="服务器实时流量"><div><p class="traffic-label">服务器实时流量 <span class="live-badge"><span class="dot"></span><span id="live">每 2 秒刷新</span></span></p><p class="small muted" style="margin-top:5px">整机默认网卡 · 与套餐用量分开统计</p></div><div class="metric"><label>↑ 上传速率</label><strong id="up">—</strong></div><div class="metric"><label>↓ 下载速率</label><strong id="down">—</strong></div><div class="metric"><label>网卡累计上传 / 下载</label><p id="nicTotal" class="small">—</p><small>自网卡初始化累计</small></div></section>
 <nav class="tabs" aria-label="配置分类" role="tablist"><button class="tab active" role="tab" aria-selected="true" aria-controls="nodesPanel" id="nodesTab">节点 <span class="count" id="nodeCount">—</span></button><button class="tab" role="tab" aria-selected="false" aria-controls="rulesPanel" id="rulesTab" tabindex="-1">分流规则 <span class="count" id="ruleCount">—</span></button></nav>
@@ -140,7 +141,7 @@ body:has(#speed[open],#diag[open]){overflow:hidden}
 <li><span>选择<b>「添加到主屏幕」</b>，再选「创建快捷方式」或「安装」。</span></li>
 <li><span>确认名称为 <b>Hosthatch</b>，按提示完成添加。</span></li>
 </ol>
-<p>可通过主屏幕图标打开面板，登录到期后需重新输入密码。</p>
+<p>可通过主屏幕图标打开面板。会话到期后，请重新打开部署时生成的面板链接。</p>
 <form method="dialog"><button class="primary">知道了</button></form>
 </dialog>
 <script>
@@ -155,7 +156,7 @@ async function panelFetch(path,options={}){
   const response=await fetch(path,{...options,credentials:'same-origin',redirect:'error',cache:'no-store'});
   if(response.status===401){
     location.replace('/');
-    throw Error('登录已过期，请重新登录。');
+    throw Error('会话已过期，请重新打开面板链接。');
   }
   return response;
 }
@@ -169,6 +170,11 @@ $('#logout').onclick=async()=>{
 window.addEventListener('pagehide',()=>{document.body.hidden=true});
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 function setupDesktop(){
+  if('__TAIL_PENDING__'==='true'){
+    $('#tailPanel').remove();
+    $('#nodesPanel .section-head .muted').textContent='公网 · IPv4 / IPv6';
+    return;
+  }
   if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))return;
   const open=$('#tailOpen'),panel=$('#tailPanel'),msg=$('#tailStatus'),cmd=$('#tailText');
   let os;
@@ -437,7 +443,20 @@ const nic=n=>bytes(n).replace(/([KMGT])B/,'$1iB');
 const date=(n,full=false)=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',...(full?{hour:'2-digit',minute:'2-digit'}:{})}).format(new Date(n*1000));
 function toast(text){$('#toast').textContent=text;$('#toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').hidden=true,3000)}
 async function get(path){const r=await panelFetch(path,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('数据读取失败（HTTP '+r.status+'），请稍后刷新。');return r.json()}
-function quota(){const u=summary.usage,used=u.used_bytes??((u.upload||0)+(u.download||0)),total=u.total,pct=total>0?used/total*100:0;$('#used').textContent=u.reported_used.match(/[0-9.]+/)[0];$('.unit').textContent=u.reported_used.replace(/[0-9.\s]/g,'');$('#total').textContent=u.reported_total;$('#meterStatus').textContent=u.stale?'同步延迟 · 上次数据':'已同步';$('#meterStatus').style.color=u.stale?'#a04b0a':'var(--green)';$('#percent').textContent='已使用 '+pct.toFixed(2)+'%';$('#remaining').textContent='剩余约 '+(u.remaining_bytes/1e9).toLocaleString('zh-CN',{maximumFractionDigits:2})+' GB';$('#ticks').replaceChildren(...Array.from({length:40},(_,i)=>el('span','tick'+(i<Math.round(pct/100*40)?' used':''))));$('#ticks').setAttribute('aria-valuenow',Math.min(Math.max(pct,0),100).toFixed(2));$('#quotaUpdated').textContent=(u.billing_ip?'账单 '+u.billing_ip+' · ':'')+'上次成功 '+date(summary.metadata_updated_at,true);$('#expiryDate').textContent=u.expire?date(u.expire):'未提供';const days=u.expire?Math.max(0,Math.ceil((u.expire*1000-Date.now())/86400000)):null;$('#expiryBadge').textContent=days===null?'到期未知':u.expire*1000>Date.now()?'有效期内':'已到期';$('#days').textContent=days===null?'—':u.expire*1000>Date.now()?'还有 '+days+' 天到期':'套餐已到期'}
+function quota(){
+  const u=summary.usage;
+  const missing=!u||u.quota_known===false;
+  $('#billingSetup').hidden=!missing;
+  for(const item of document.querySelectorAll('.quota .amount,.quota .ticks,.quota .meter-label,#syncHint'))item.hidden=missing;
+  $('.expiry p').textContent=missing?'配置账单后自动同步续费日期。':'下次付款日 · 北京时间当日结束';
+  if(missing){
+    $('#meterStatus').textContent=$('#expiryBadge').textContent='未配置';
+    $('#quotaUpdated').textContent='';
+    $('#expiryDate').textContent='—';
+    $('#days').textContent='未绑定账单';
+    return;
+  }
+  const used=u.used_bytes??((u.upload||0)+(u.download||0)),total=u.total,pct=total>0?used/total*100:0;$('#used').textContent=u.reported_used.match(/[0-9.]+/)[0];$('.unit').textContent=u.reported_used.replace(/[0-9.\s]/g,'');$('#total').textContent=u.reported_total;$('#meterStatus').textContent=u.stale?'同步延迟 · 上次数据':'已同步';$('#meterStatus').style.color=u.stale?'#a04b0a':'var(--green)';$('#percent').textContent='已使用 '+pct.toFixed(2)+'%';$('#remaining').textContent='剩余约 '+(u.remaining_bytes/1e9).toLocaleString('zh-CN',{maximumFractionDigits:2})+' GB';$('#ticks').replaceChildren(...Array.from({length:40},(_,i)=>el('span','tick'+(i<Math.round(pct/100*40)?' used':''))));$('#ticks').setAttribute('aria-valuenow',Math.min(Math.max(pct,0),100).toFixed(2));$('#quotaUpdated').textContent=(u.billing_ip?'账单 '+u.billing_ip+' · ':'')+'上次成功 '+date(summary.metadata_updated_at,true);$('#expiryDate').textContent=u.expire?date(u.expire):'未提供';const days=u.expire?Math.max(0,Math.ceil((u.expire*1000-Date.now())/86400000)):null;$('#expiryBadge').textContent=days===null?'到期未知':u.expire*1000>Date.now()?'有效期内':'已到期';$('#days').textContent=days===null?'—':u.expire*1000>Date.now()?'还有 '+days+' 天到期':'套餐已到期'}
 const protocols={
   vless:['REALITY','🔐'],hysteria2:['Hysteria2','⚡'],anytls:['AnyTLS','🛡️'],
   tuic:['TUIC v5','🚀'],pq:['VLESS PQ','🧬'],ss:['SS2022','🌊'],ssh:['SSH','🔑']
@@ -467,6 +486,7 @@ function groups(){$('#groupCount').textContent=inventory.groups.length;const kin
 function rules(){const q=$('#ruleSearch').value.trim().toLowerCase(),type=$('#ruleType').value,filtered=inventory.rules.map((r,i)=>({r,i})).filter(x=>(!type||x.r.split(',')[0]===type)&&x.r.toLowerCase().includes(q)),pages=Math.max(1,Math.ceil(filtered.length/pageSize));page=Math.min(page,pages);$('#ruleResult').textContent='匹配 '+filtered.length+' 条';const header=el('div','rule-row rule-header');for(const [cls,t]of[['rule-num','#'],['rule-type','类型'],['rule-value','匹配内容'],['target','去向']])header.append(el('span',cls,t));const rows=filtered.slice((page-1)*pageSize,page*pageSize).map(({r,i})=>{const p=r.split(','),type=p.shift();if(p[p.length-1]==='no-resolve')p.pop();const target=p.pop()||'—',value=p.join(',')||'所有剩余流量',row=el('div','rule-row');for(const [cls,t]of[['rule-num',String(i+1).padStart(3,'0')],['rule-type',type],['rule-value',value],['target',target]])row.append(el('span',cls,t));return row});$('#rules').replaceChildren(header,...(rows.length?rows:[el('div','empty','没有匹配的规则，试试其他关键词。')]));$('#pageInfo').textContent='第 '+page+' / '+pages+' 页 · 每页 '+pageSize+' 条';$('#prev').disabled=page<=1;$('#next').disabled=page>=pages}
 function tab(which){for(const id of ['nodes','rules']){const active=which===id;$('#'+id+'Panel').hidden=!active;$('#'+id+'Tab').classList.toggle('active',active);$('#'+id+'Tab').setAttribute('aria-selected',String(active));$('#'+id+'Tab').tabIndex=active?0:-1}}
 async function syncBilling(){
+  if(!summary.usage||summary.usage.quota_known===false)return;
   const status=$('#meterStatus');
   status.textContent='正在同步';
   try{

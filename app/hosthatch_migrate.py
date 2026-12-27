@@ -14,14 +14,18 @@ from hosthatch_traffic import get_traffic
 
 CRED = Path('/etc/credstore.encrypted/hosthatch')
 SITE = Path('/opt/clash-sub-api/site.json')
+USAGE = Path('/var/lib/hosthatch-meter/usage.json')
 
 
 def migrate(key):
     os.umask(0o077)
     site = json.loads(SITE.read_text())
     ip = site['public4']
-    old = subprocess.check_output(['systemd-creds','decrypt',CRED,'-']).decode().strip()
-    if old.startswith('{'):
+    old = subprocess.check_output(['systemd-creds','decrypt',CRED,'-']).decode().strip() if CRED.exists() else None
+    if old is None:
+        cred = discover(key, ip)
+        values = read(cred, ip)
+    elif old.startswith('{'):
         cred = dict(json.loads(old), key=key)
         values = read(cred, cred.get('billing_ip',ip))
     else:
@@ -41,19 +45,27 @@ def activate(cred, values):
                        input=json.dumps(cred).encode(),check=True)
         new.chmod(0o600)
         rollback = Path(tmp)/'previous'
-        os.link(CRED, rollback)
+        if CRED.exists():
+            os.link(CRED, rollback)
+        else:
+            # A first binding must be verified against a fresh reading.
+            USAGE.unlink(missing_ok=True)
         new.replace(CRED)
         try:
             subprocess.run(['systemctl','restart','hosthatch-meter.service'],check=True)
-            current = json.loads(Path('/var/lib/hosthatch-meter/usage.json').read_text())
-            if (current.get('error') or current.get('source') != values['source']
+            current = json.loads(USAGE.read_text())
+            if (not current.get('success_at') or current.get('error') or current.get('source') != values['source']
                     or current.get('billing_id') != cred['id']
                     or current.get('billing_project') != cred['project']
                     or ('billing_ip' in cred and current.get('billing_ip') != cred['billing_ip'])):
                 raise ValueError('Activation failed')
         except BaseException:
-            rollback.replace(CRED)
-            subprocess.run(['systemctl','restart','hosthatch-meter.service'],check=False)
+            if rollback.exists():
+                rollback.replace(CRED)
+                subprocess.run(['systemctl','restart','hosthatch-meter.service'],check=False)
+            else:
+                CRED.unlink(missing_ok=True)
+                USAGE.unlink(missing_ok=True)
             raise
     print('API collection active')
 

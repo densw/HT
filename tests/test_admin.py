@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'deploy'))
 import admin
-import admin_auth
+import panel_access
 import remote_server
 
 
@@ -53,6 +53,7 @@ class AdminTests(unittest.TestCase):
         self.assertIn(token,links.read_text())
         self.assertNotIn('old-test-token',links.read_text())
         with (patch.object(remote_server,'DATA',self.snapshot),
+              patch.object(remote_server,'TAIL_PENDING',False),
               patch.object(remote_server,'apply_meter'),
               patch.object(remote_server,'subscription_body',return_value='test')):
             handler = object.__new__(remote_server.Handler)
@@ -83,27 +84,41 @@ class AdminTests(unittest.TestCase):
         self.assertEqual(links.read_text(),'original')
         self.assertEqual(self.call('status')[1]['subscription'],original)
 
-    def test_password(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.object(admin_auth,'PASSWORD',Path(tmp)/'hash'):
-            value = 'private-test-value'
-            self.assertFalse(admin_auth.verify(value))
-            admin_auth.change(value)
-            self.assertNotIn(value,admin_auth.PASSWORD.read_text())
-            self.assertEqual(self.call('login',password='incorrect')[0],401)
-            self.token = self.call('login',password=value)[1]['token']
+    def test_direct_panel_link(self):
+        key=self.snapshot.parent/'panel.key'
+        site=self.snapshot.parent/'site.json'
+        site.write_text(json.dumps(self.site))
+        with patch.object(panel_access,'KEY',key), patch.object(panel_access,'SITE',site):
+            panel_access.provision()
+            subscription,panel=panel_access.links()
+            self.assertIn('/panel/#token=',panel)
+            self.assertNotIn(key.read_text(),subscription)
+            self.assertEqual(self.call('open',key='old-test-token')[0],401)
+            self.assertEqual(self.call('open',key='x'*48)[0],401)
+            self.assertEqual(self.call('open')[0],401)
+            panel_access.provision()
+            self.assertEqual(panel_access.links(),(subscription,panel))
+            self.token = self.call('open',key=panel.split('#token=')[1])[1]['token']
             self.assertEqual(self.call('status')[0],200)
-            self.assertEqual(self.call('password',current=value,password=value+'x')[0],200)
-            self.assertFalse(self.api.sessions)
-            self.assertEqual(self.call('tail')[0],401)
-            self.assertTrue(admin_auth.verify(value+'x'))
+            self.call('rotate',version=self.call('status')[1]['subscription']['version'],confirm=True)
+            self.assertEqual(panel_access.links()[1],panel)
+            self.assertNotEqual(panel_access.links()[0],subscription)
+            self.call('logout')
+            self.assertEqual(self.call('status')[0],401)
+            self.assertEqual(self.call('login',password='test')[0],401)
 
-    def test_limits(self):
-        with patch.object(admin_auth,'verify',return_value=False):
-            for _ in range(5):
-                self.assertEqual(self.call('login')[0],401)
-            self.assertEqual(self.call('login')[0],429)
+    def test_expiry(self):
         self.api.sessions[self.token]['until']=0
         self.assertEqual(self.call('status')[0],401)
+
+    def test_no_billing_or_tail_required(self):
+        self.site.update(tail_pending=True,server_id='unconfigured')
+        with patch.object(admin,'CRED',self.snapshot.parent/'missing'), patch.object(admin,'saved',return_value={}):
+            info=self.call('status')[1]
+            self.assertFalse(info['billing_configured'])
+            self.assertEqual(info['id'],'')
+            self.assertTrue(info['tail_pending'])
+            self.assertIn('/subscription?',info['subscription']['url'])
 
     def test_preview_before_activation(self):
         target = dict(project='b',id='2')

@@ -119,6 +119,20 @@ def expand(data, extra_nodes):
     return result
 
 
+def public_only(data, public):
+    """Remove dormant private listeners and update the dashboard to match the subscription."""
+    inventory = data['inventory']
+    profile = data['subscriptions'][inventory['current']]
+    profile['yaml'] = render(profile['yaml'], 'public', public, ())
+    config = yaml.safe_load(profile['yaml'])
+    nodes, groups = config['proxies'], config['proxy-groups']
+    inventory['nodes'] = [dict(name=n['name'], type=n['type']) for n in nodes]
+    inventory['groups'] = groups
+    profile['summary'].update(proxy_node_count=len(nodes), config_entry_count=len(nodes),
+                              group_count=len(groups), protocol_counts=dict(Counter(n['type'] for n in nodes)))
+    return data
+
+
 def render(source, client, public, tail):
     if client not in ('public', 'legacy', 'tail', 'ipv4'):
         return source

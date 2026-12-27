@@ -15,9 +15,9 @@ for attempt in range(8):
     except OSError:
         if attempt==7:raise
         time.sleep(1)
-assert b'signIn' in page and b'tailPanel' not in page and d['token'].encode() not in page
+assert b'/setup/admin/open' in page and b'tailPanel' not in page and d['token'].encode() not in page
 with get('/?token='+d['token'],False) as old:
-    assert old.url == origin+'/' and b'signIn' in old.read()
+    assert old.url == origin+'/' and b'/setup/admin/open' in old.read()
 if (app/'setup.html').exists():
     with get('/setup/',False) as setup:
         assert setup.headers.get_content_type() == 'text/html'
@@ -34,15 +34,22 @@ with get('/subscription') as sub:
     cfg=sub.read()
 assert cfg==get('/subscription',ua='Shadowrocket/2').read()
 c=yaml.safe_load(cfg)
-assert len(c['proxies'])==24 and len(c['rules'])==695 and len(c['proxy-groups'])==14
+pending=site.get('tail_pending',False)
+assert len(c['proxies'])==(12 if pending else 24) and len(c['rules'])==695
+assert len(c['proxy-groups'])==(13 if pending else 14)
 public = yaml.safe_load(get('/subscription?client=public').read())
 tail = yaml.safe_load(get('/subscription?client=tail').read())
 assert len(public['proxies']) == 12 and public['rules'] == c['rules']
-assert tail['proxies'][-1]['type'] == 'tailscale'
-assert sum(n.get('dialer-proxy') == 'Tailscale' for n in tail['proxies']) == 8
-base=yaml.safe_load(d['subscriptions'][d['inventory']['current']]['yaml'])
-assert base == yaml.safe_load(get('/subscription?client=legacy').read())
-assert all(n in c['proxies'] for n in base['proxies']) and base['rules']==c['rules']
+legacy=yaml.safe_load(get('/subscription?client=legacy').read())
+if pending:
+    assert len(tail['proxies'])==12 and len(legacy['proxies'])==4
+    assert all('Tailscale' not in str(x) for x in c['proxies'])
+else:
+    assert tail['proxies'][-1]['type'] == 'tailscale'
+    assert sum(n.get('dialer-proxy') == 'Tailscale' for n in tail['proxies']) == 8
+    base=yaml.safe_load(d['subscriptions'][d['inventory']['current']]['yaml'])
+    assert base == legacy
+    assert all(n in c['proxies'] for n in base['proxies']) and base['rules']==c['rules']
 subprocess.run(['python3','deploy/listening.py'],check=True)
 for path in ['/desktop/windows','/desktop/mac','/api/inventory','/api/subscription','/api/traffic','/api/diagnostics']:
     for auth in (True, False):
@@ -52,8 +59,11 @@ for path in ['/desktop/windows','/desktop/mac','/api/inventory','/api/subscripti
 try:get('/subscription',False)
 except urllib.error.HTTPError as e:assert e.code==401
 else:raise AssertionError('Missing subscription authentication')
-assert 'total=' in sub.headers['subscription-userinfo']
+if Path('/etc/credstore.encrypted/hosthatch').exists():
+    assert 'total=' in sub.headers['subscription-userinfo']
+else:
+    assert not sub.headers.get('subscription-userinfo')
 subprocess.run(['systemctl','is-active','clash-sub-api','hosthatch-meter.path','hosthatch-meter.timer','nginx'],check=True)
 if Path('/etc/hosthatch-nodes/sshd_config').exists():
-    subprocess.run(['systemctl','is-active','hh-reality.service','hh-hy@4.service','hh-hy@6.service','hh-forward.service','hh-cert.timer','tailscaled'],check=True)
-print(origin,'OK: 24 nodes, 14 groups, 695 rules, billing headers, access isolation')
+    subprocess.run(['systemctl','is-active','hh-reality.service','hh-hy@4.service','hh-hy@6.service',*([] if pending else ['hh-forward.service']),'hh-cert.timer','tailscaled'],check=True)
+print(origin,'OK',len(c['proxies']),'nodes, 695 rules, billing state, access isolation')

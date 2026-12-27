@@ -4,7 +4,7 @@ set -euo pipefail
 app=/opt/clash-sub-api
 conf=/etc/nginx/conf.d/clash-sub-public.conf
 install -d -m755 "$app"
-install -m644 app/setup.html templates/setup.nginx.conf "$app/"
+install -m644 app/setup.html app/entry.html templates/setup.nginx.conf "$app/"
 if ! grep -Fq 'include /opt/clash-sub-api/setup.nginx.conf;' "$conf"; then
   cp -p "$conf" nginx.before
   python3 - "$conf" <<'PY'

@@ -15,12 +15,6 @@ exec 9>/run/lock/hosthatch-deploy.lock
 flock -n 9 || { echo "Deployment already running"; exit 1; }
 app=/opt/clash-sub-api
 snap=/var/lib/clash-sub-api/snapshot.json
-if [[ "$mode" == setup ]]; then
-  test -s "$snap" && test -s "$app/site.json" || { echo 'Please finish installation first.'; exit 1; }
-  bash deploy/setup-route.sh
-  python3 deploy/wizard.py existing
-  exit
-fi
 if [[ "$mode" == check ]]; then
   python3 deploy/check.py
   exit
@@ -29,10 +23,10 @@ if [[ "$mode" == init ]]; then
   bash deploy/bootstrap.sh
 fi
 test -s "$snap" || { echo "No snapshot. Run the installer on a clean VPS."; exit 1; }
-test -s /etc/credstore.encrypted/hosthatch
-test -s /var/lib/hosthatch-meter/usage.json
 test -f /etc/nginx/conf.d/clash-sub-public.conf
 for account in hhmeter clashsub; do id "$account" >/dev/null; done
+install -d -m700 /etc/credstore.encrypted
+install -d -o hhmeter -g hhmeter -m755 /var/lib/hosthatch-meter
 python3 deploy/site.py "$sid"
 python3 -m compileall -q app
 PYTHONPATH=app python3 -m unittest discover -s tests -q
@@ -65,6 +59,11 @@ install -d -m755 "$app" "$app/desktop"
 install -m644 deploy/wizard.py app/*.py app/*.html app/*.png app/site.json "$app/"
 bash deploy/setup-route.sh
 install -m644 desktop/Hosthatch-Tailscale.* "$app/desktop/"
+python3 -B "$app/panel_access.py" init
+if grep -q '"tail_pending": true' "$app/site.json"; then
+  install -d -m755 "$target/ht-admin.service.d"
+  printf '%s\n' '[Service]' 'ReadWritePaths=/etc/hosthatch-nodes /etc/ht-extra /opt/clash-sub-api' > "$target/ht-admin.service.d/enroll.conf"
+fi
 install -m644 templates/ht-admin.service templates/hosthatch-meter.* "$target/"
 if [[ ! -e $target/clash-sub-api.service ]]; then install -m644 templates/clash-sub-api.service "$target/"; fi
 systemctl daemon-reload
