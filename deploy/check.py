@@ -3,7 +3,9 @@ from pathlib import Path
 app=Path('/opt/clash-sub-api')
 d=json.loads(Path('/var/lib/clash-sub-api/snapshot.json').read_text())
 site=json.loads((app/'site.json').read_text())
-origin='https://'+site['public4']+':8443'
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+import subscription_links
+origin=subscription_links.origin(site)
 def get(path,auth=True,ua='Clash-Verge'):
     headers={'User-Agent':ua}
     if auth:headers['Authorization']='Bearer '+d['token']

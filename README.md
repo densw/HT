@@ -15,7 +15,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/densw/HT/main/install.sh)
 | 开放范围 | 端口 | 用途 |
 | --- | --- | --- |
 | 公网 | TCP 80 | IP 证书申请和续签，保持可达 |
-| 公网 IPv4 | TCP 8443 | HTTPS 面板和订阅 |
+| 公网 IPv4 | TCP 20000–29999 中随机一个空闲端口 | HTTPS 面板和订阅，只需放行安装时打印的单个端口 |
 | 公网双栈及 Tailscale | TCP 443 | REALITY |
 | 公网 | UDP 8443 / 8444 | Hysteria2 IPv4 / IPv6 |
 | 公网双栈及 Tailscale | TCP 10443 和 10445 | AnyTLS 和 VLESS PQ |
@@ -26,7 +26,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/densw/HT/main/install.sh)
 
 ## 部署完成后
 
-确认 HTTPS 证书协议后，安装会自动完成。终端只输出两条私密链接，也可以用下方的 `--links` 重新查看。
+确认 HTTPS 证书协议后，安装会自动完成。首次安装随机选择 HTTPS 端口并保存在 site.json。重启、更新和重置订阅都保留该端口。旧版服务器继续使用原端口。终端只输出两条私密链接，也可以用下方的 `--links` 重新查看。
 
 - **订阅地址** 可直接导入客户端。新机器先提供公网节点，接入 Tailscale 后更新同一订阅即可。
 - **面板地址** 包含独立的管理 Token。打开原始链接会自动建立 24 小时会话，浏览器随即清除地址栏密钥。请保存终端给出的完整链接，退出或会话到期后可再次打开。持有此链接可管理服务器设置，请勿分享。订阅 Token 无法进入管理面板。

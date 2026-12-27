@@ -8,7 +8,8 @@ if [[ ! -f $pending ]]; then
   for path in /var/lib/clash-sub-api /etc/nginx/conf.d/hh-acme.conf /opt/hh-certbot /etc/letsencrypt/live/hosthatch-ip /etc/hosthatch-nodes /etc/nginx/conf.d/clash-sub-public.conf /opt/clash-sub-api /etc/credstore.encrypted/hosthatch /etc/systemd/system/clash-sub-api.service /opt/hh-nodes; do
     [[ ! -e $path ]] || { echo "Existing $path. Refusing fresh install."; exit 1; }
   done
-  if ss -Hlnut | awk '{print $5}' | grep -E ':(80|443|8443|8444|10443|10444|10445|10446|18797|2222)$' >/dev/null; then
+  if ss -Hlnt | awk '{print $5}' | grep -E ':(80|443|10443|10445|10446|18797|2222)$' >/dev/null ||
+     ss -Hlnu | awk '{print $5}' | grep -E ':(8443|8444|10444|10446)$' >/dev/null; then
     echo "Required ports in use. Use a clean VPS."; exit 1
   fi
   for account in hh-forward hh-node hhmeter clashsub; do

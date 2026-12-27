@@ -41,7 +41,7 @@ class Admin:
 
     def status(self, session):
         cred = saved()
-        return dict(ip=self.site['public4'], subscription=subscription_links.describe(self.site['public4']),
+        return dict(ip=self.site['public4'], subscription=subscription_links.describe(self.site),
                     billing_configured=CRED.exists(),tail_pending=self.site.get('tail_pending',False),
                     project=cred.get('project',''),
                     id=cred.get('id', self.site['server_id'] if CRED.exists() else ''),
@@ -91,7 +91,7 @@ class Admin:
         if action == 'rotate':
             if body.get('confirm') is not True:
                 raise Invalid('请确认重置订阅 Token。')
-            result = subscription_links.rotate(self.site['public4'],body.get('version'))
+            result = subscription_links.rotate(self.site,body.get('version'))
             if result is None:
                 return 409, dict(error='订阅地址已变化，请刷新后复制最新地址。')
             return 200, result
@@ -139,7 +139,7 @@ class Admin:
 
 class AdminHandler(Handler):
     def authorize(self, session):
-        return self.headers.get('Origin') == 'https://'+session.site['public4']+':8443'
+        return self.headers.get('Origin') == subscription_links.origin(session.site)
 
     def execute(self, session, body):
         action = self.path.removeprefix('/setup/admin/')

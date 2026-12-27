@@ -27,8 +27,8 @@ def accepts(value):
 
 
 def links():
-    ip = json.loads(SITE.read_text())['public4']
-    return subscription_links.describe(ip)['url'], f'https://{ip}:8443/panel/#token='+KEY.read_text().strip()
+    site = json.loads(SITE.read_text())
+    return subscription_links.describe(site)['url'], subscription_links.origin(site)+'/panel/#token='+KEY.read_text().strip()
 
 
 if __name__ == '__main__':

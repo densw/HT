@@ -1,3 +1,4 @@
+import secrets, socket
 import gzip, hashlib, json, os, subprocess, sys, ipaddress
 from pathlib import Path
 from generate import generate, output, ROOT
@@ -44,11 +45,28 @@ def prepare():
     output('binaries/mihomo','-t','-d',str(ROOT/'generated'),'-f',str(ROOT/'generated/reality.json'))
 
 
+def panel_port():
+    candidates = list(range(20000,30000))
+    secrets.SystemRandom().shuffle(candidates)
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        for port in candidates:
+            try:
+                probe.bind(('0.0.0.0',port))
+            except OSError:
+                continue
+            return port
+    raise SystemExit('No available HTTPS port in TCP 20000-29999')
+
+
 def preflight():
     ips = site()
+    ips['panel_port'] = panel_port()
+    print(f"面板和订阅 HTTPS 端口为 TCP {ips['panel_port']}，请在防火墙中放行此端口。",flush=True)
     Path('public.json').write_text(json.dumps(ips))
     Path('public4').write_text(ips['public4'])
-    Path('nginx.conf').write_text((ROOT/'templates/clash-sub-public.conf').read_text().replace('@PUBLIC4@',ips['public4']))
+    template = (ROOT/'templates/clash-sub-public.conf').read_text()
+    Path('nginx.conf').write_text(template.replace('@PUBLIC4@',ips['public4'])
+                                 .replace('@PANEL_PORT@',str(ips['panel_port'])))
     Path('binaries').mkdir()
     binaries(Path('binaries'))
 

@@ -25,7 +25,7 @@ PUBLIC6 = str(ipaddress.IPv6Address(SITE.get('public6','2001:db8::1')))
 TAIL4 = str(ipaddress.IPv4Address(SITE.get('tail4','100.64.0.1')))
 TAIL6 = str(ipaddress.IPv6Address(SITE.get('tail6','fd7a:115c:a1e0::1')))
 TAIL_PENDING = SITE.get('tail_pending', False)
-ORIGIN = 'https://' + PUBLIC4 + ':8443'
+ORIGIN = subscription_links.origin(dict(SITE,public4=PUBLIC4))
 HELPERS = {'/desktop/windows':'Hosthatch-Tailscale.ps1','/desktop/mac':'Hosthatch-Tailscale.command'}
 TRAFFIC = {'available': False}
 LOCK = threading.Lock()

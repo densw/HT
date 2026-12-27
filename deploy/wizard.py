@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if __name__ == '__main__':
     sys.path.insert(0, str(ROOT/'app'))
 import admin_auth
+import subscription_links
 from hosthatch_api import component, fetch, read
 from hosthatch_migrate import activate
 
@@ -170,7 +171,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
     def authorize(self, session):
-        return (self.headers.get('Origin') == 'https://'+session.ip+':8443'
+        return (self.headers.get('Origin') == subscription_links.origin(session.site)
                 and hmac.compare_digest(self.headers.get('Authorization','').encode(),
                                         ('Bearer '+session.token).encode()))
 
@@ -217,7 +218,7 @@ def run(existing):
             server.session,server.timeout = session,1
             with open('/dev/tty','w') as terminal:
                 print('请保持 SSH 连接，在浏览器打开以下私密链接，20 分钟有效',file=terminal)
-                print('https://'+session.ip+':8443/setup/#'+session.token,file=terminal)
+                print(subscription_links.origin(session.site)+'/setup/#'+session.token,file=terminal)
             while time.monotonic() < session.deadline and not session.done:
                 server.handle_request()
             if not session.done:
