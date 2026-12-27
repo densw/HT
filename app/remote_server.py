@@ -63,7 +63,8 @@ def apply_meter(data):
     expiry = meter['expire']
     usage = dict(upload=0, download=used, total=total, expire=expiry,
                  used_bytes=used, remaining_bytes=max(0, total-used), quota_known=True,
-                 upload_download_split_known=False, source='HostHatch console',
+                 upload_download_split_known=False, source=meter.get('source','HostHatch console'),
+                 billing_ip=meter.get('billing_ip'),
                  updated_at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(stamp)),
                  due_date=meter['due_date'], expiry_source='HostHatch nextduedate',
                  attempt_at=meter['attempt_at'], reported_used=meter['used'], reported_total=meter['total'],

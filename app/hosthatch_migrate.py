@@ -23,7 +23,7 @@ def migrate(key):
     old = subprocess.check_output(['systemd-creds','decrypt',CRED,'-']).decode().strip()
     if old.startswith('{'):
         cred = dict(json.loads(old), key=key)
-        values = read(cred, ip)
+        values = read(cred, cred.get('billing_ip',ip))
     else:
         cred = discover(key, ip)
         baseline = get_traffic(site['server_id'], cookie=old, timeout=20)
@@ -44,13 +44,16 @@ def activate(cred, values):
         os.link(CRED, rollback)
         new.replace(CRED)
         try:
-            subprocess.run(['systemctl','start','hosthatch-meter.service'],check=True)
+            subprocess.run(['systemctl','restart','hosthatch-meter.service'],check=True)
             current = json.loads(Path('/var/lib/hosthatch-meter/usage.json').read_text())
-            if current.get('error') or current.get('source') != values['source']:
+            if (current.get('error') or current.get('source') != values['source']
+                    or current.get('billing_id') != cred['id']
+                    or current.get('billing_project') != cred['project']
+                    or ('billing_ip' in cred and current.get('billing_ip') != cred['billing_ip'])):
                 raise ValueError('Activation failed')
         except BaseException:
             rollback.replace(CRED)
-            subprocess.run(['systemctl','start','hosthatch-meter.service'],check=False)
+            subprocess.run(['systemctl','restart','hosthatch-meter.service'],check=False)
             raise
     print('API collection active')
 

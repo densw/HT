@@ -20,7 +20,10 @@ def main():
         secret = (Path(os.environ['CREDENTIALS_DIRECTORY'])/'hosthatch').read_text().strip()
         site = json.loads(Path(__file__).with_name('site.json').read_text())
         if secret.startswith('{'):
-            values = read(json.loads(secret), site['public4'])
+            cred = json.loads(secret)
+            ip = cred.get('billing_ip',site['public4'])
+            values = read(cred, ip)
+            values.update(billing_ip=ip, billing_id=cred['id'], billing_project=cred['project'])
         else:
             # Existing installations retain their collector until a verified migration.
             from hosthatch_traffic import get_traffic

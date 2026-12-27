@@ -14,7 +14,9 @@ from http.server import BaseHTTPRequestHandler
 from urllib.error import HTTPError
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT/'app'))
+if __name__ == '__main__':
+    sys.path.insert(0, str(ROOT/'app'))
+import admin_auth
 from hosthatch_api import component, fetch, read
 from hosthatch_migrate import activate
 
@@ -134,6 +136,10 @@ class Session:
         values = read(self.credential, self.ip)
         if time.monotonic() >= self.deadline:
             raise Invalid('会话过期，请重新启动引导。')
+        password = body.get('password','')
+        if not self.existing or password:
+            if not isinstance(password,str) or not 12 <= len(password.strip()) <= len(password) <= 128:
+                raise Invalid('管理员密码需为 12 至 128 个字符。')
         if self.existing:
             activate(self.credential, values)
         else:
@@ -142,6 +148,10 @@ class Session:
             self.site.update(server_id=self.credential['id'],tail4=view['tail4'],tail6=view['tail6'])
             Path('app/site.json').write_text(json.dumps(self.site))
             Path('peers.json').write_text(json.dumps([ip for p in set(selected) for ip in peers[p]]))
+        if password:
+            admin_auth.change(password)
+            if self.existing:
+                subprocess.run(['systemctl','try-restart','ht-admin.service'],check=False)
         self.done = True
         return dict(ok=True)
 
@@ -159,11 +169,17 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def authorize(self, session):
+        return (self.headers.get('Origin') == 'https://'+session.ip+':8443'
+                and hmac.compare_digest(self.headers.get('Authorization','').encode(),
+                                        ('Bearer '+session.token).encode()))
+
+    def execute(self, session, body):
+        return 200, session.dispatch(self.path.removeprefix('/setup/'),body)
+
     def do_POST(self):
         session = self.server.session
-        if (self.headers.get('Origin') != 'https://'+session.ip+':8443'
-            or not hmac.compare_digest(self.headers.get('Authorization','').encode(),
-                                       ('Bearer '+session.token).encode())):
+        if not self.authorize(session):
             return self.reply(403,dict(error='链接无效，请从 SSH 终端打开本次初始化链接。'))
         try:
             size = int(self.headers.get('Content-Length','0'))
@@ -172,7 +188,7 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(size))
             if not isinstance(body,dict):
                 raise Invalid('请求格式错误。')
-            data = session.dispatch(self.path.removeprefix('/setup/'),body)
+            code, data = self.execute(session,body)
         except Invalid as e:
             return self.reply(400,dict(error=str(e)))
         except HTTPError as e:
@@ -182,7 +198,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(503,dict(error='服务暂不可用，请检查网络及 Tailscale 状态后重试。'))
         except (KeyError,ValueError,TypeError,AttributeError):
             return self.reply(400,dict(error='请检查密钥、主 IP 和账单字段是否完整。'))
-        self.reply(200,data)
+        self.reply(code,data)
 
 
 def run(existing):

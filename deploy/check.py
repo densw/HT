@@ -20,6 +20,13 @@ if (app/'setup.html').exists():
     with get('/setup/',False) as setup:
         assert setup.headers.get_content_type() == 'text/html'
         assert b'https://console.hosthatch.com/users/profile/' in setup.read()
+if (app/'admin.py').exists():
+    req=u.Request(origin+'/setup/admin/status',data=b'{}',headers={'Content-Type':'application/json','Origin':origin})
+    try:
+        u.urlopen(req,timeout=7)
+        raise AssertionError('Admin authentication missing')
+    except urllib.error.HTTPError as exc:
+        assert exc.code == 401
 cfg=get('/subscription').read()
 assert cfg==get('/subscription',ua='Shadowrocket/2').read()
 c=yaml.safe_load(cfg)

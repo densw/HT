@@ -1,0 +1,22 @@
+[Unit]
+Description=Hosthatch web administration
+After=network.target tailscaled.service
+
+[Service]
+ExecStart=/usr/bin/python3 -B /opt/clash-sub-api/admin.py
+Restart=on-failure
+RuntimeDirectory=ht-admin
+RuntimeDirectoryMode=0711
+StateDirectory=ht-admin
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/etc/credstore.encrypted
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target
