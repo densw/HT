@@ -28,7 +28,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/densw/HT/main/install.sh)
 
 1. 输入 HostHatch 控制台网址中 `/servers/` 后的服务器 ID，确认同意证书协议。
 2. 打开终端给出的 Tailscale 官方授权链接，让 VPS 加入自己的网络。还没有电脑设备时，SSH 白名单直接回车跳过。
-3. 在已登录的 HostHatch 控制台打开开发者工具，从网络面板中服务器详情请求的 Cookie 请求头复制值。仅在自己可信 VPS 的隐藏提示中粘贴，不含字段名。Cookie 具有账户权限，VPS 通过 systemd-creds 加密保存。不要放入命令、Issue 或聊天中。
+3. 在 [HostHatch 个人设置](https://console.hosthatch.com/users/profile/) 的 API Keys 中创建专用密钥，勾选 Read-only 并指定到期日。在 SSH 隐藏提示中输入一次。密钥可读取账户下的项目，请勿发送到聊天或写入命令。安装时通过公网 IPv4 匹配项目和服务器并检查 ID，凭据由 systemd-creds 加密保存。
 4. 安装完成后保存终端显示的面板和订阅链接。链接含访问凭据，请勿分享或截图公开。每台 VPS 独立生成密钥、证书和订阅令牌。
 
 ## Windows 和 macOS
@@ -93,18 +93,14 @@ bash <(curl -fsSL https://raw.githubusercontent.com/densw/HT/main/install.sh) --
 
 账单在打开面板和每小时同步，采集失败时显示上次记录。HostHatch 返回的是合计用量，订阅用下载字段表示合计。服务器网卡统计单独计算。测速消耗流量，浏览器到外网的测速遵循当前设备的 VPN 和分流设置。
 
-### 更新过期的控制台 Cookie
+### 采集来源与密钥轮换
 
-在 VPS 的 root Bash 中执行，输入新 Cookie。确认采集成功后刷新面板。
+每次采集使用一次 [Get a server](https://docs.hosthatch.com/api/servers/#get-a-server) 请求，读取单台 VPS 的 used_gb、allocated_gb 加 extra_gb 和 billing.next_due_date。GB 仍按十进制换算，续费日仍按北京时间当日结束换算。字段缺失、密钥过期或请求失败时保留上次成功值。只读权限与过期日请在 [官方密钥设置](https://docs.hosthatch.com/api/authentication/) 中核对。
+
+轮换密钥或升级旧采集器时，在已更新的 VPS 上以 root 执行下方命令。首次从 Cookie 迁移时需要旧会话仍有效，脚本会重新读取后台，对比用量、额度和续费日期，完全一致才切换。新密钥首次采集失败时恢复之前的凭据。轮换成功后再撤销旧 API Key。
 
 ```bash
-read -rsp 'HostHatch Cookie > ' cookie
-echo
-printf %s "$cookie" | systemd-creds encrypt --name=hosthatch - /etc/credstore.encrypted/hosthatch.new &&
-mv -f /etc/credstore.encrypted/hosthatch.new /etc/credstore.encrypted/hosthatch &&
-systemctl start hosthatch-meter.service
-unset cookie
-systemctl status hosthatch-meter.service --no-pager
+python3 /opt/clash-sub-api/hosthatch_migrate.py
 ```
 
 ## 项目结构

@@ -2,8 +2,7 @@ import gzip, hashlib, json, os, subprocess, sys, ipaddress, getpass
 from pathlib import Path
 from generate import generate, output, ROOT
 sys.path.insert(0,str(ROOT/'app'))
-from hosthatch_traffic import get_traffic
-from hosthatch_collect import amount
+from hosthatch_api import discover, read
 
 BIN = {
     'mihomo': (
@@ -55,16 +54,17 @@ def prepare(sid):
         print('请输入上方列出的 IPv4。')
     if not peers:
         print('未授权 SSH 转发。公网节点可直接使用。')
-    cookie=getpass.getpass('HostHatch console Cookie (input hidden): ').strip()
-    if not cookie:raise ValueError('Cookie required')
+    key = getpass.getpass('HostHatch read-only API key with expiry (hidden): ').strip()
     try:
-        info=get_traffic(sid,cookie=cookie,timeout=20)
-        if amount(info['total'])<=0:raise ValueError()
-        amount(info['used'])
+        cred = discover(key, addresses['public4'])
+        if cred['id'] != sid:
+            raise ValueError('Server ID mismatch')
+        info = read(cred, addresses['public4'])
     except Exception:
-        raise SystemExit('Failed to verify HostHatch session or server ID. No session stored.')
+        raise SystemExit('Verify the HostHatch API key, server ID and primary IPv4. No key stored.')
     print('HostHatch:',info['used'],info['total'],info['due_date'])
-    subprocess.run(['systemd-creds','encrypt','--name=hosthatch','-','meter.cred'],input=cookie.encode(),check=True)
+    subprocess.run(['systemd-creds','encrypt','--name=hosthatch','-','meter.cred'],
+                   input=json.dumps(cred).encode(),check=True)
     addresses['server_id']=sid
     Path('app/site.json').write_text(json.dumps(addresses))
     Path('binaries').mkdir()
