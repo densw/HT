@@ -7,7 +7,7 @@ main() {
         echo "请使用 root 登录 VPS 后执行。" >&2
         exit 1
     fi
-    local mode=${1:-install} sid='' revision='408addefca4172194fc57e81dfa30691a8a0636f'
+    local mode=${1:-install} sid='' revision='8f08d7ea096066ac67137f18510b360d7e1feb6f'
     local state=/var/lib/clash-sub-api
     case "$mode" in
         install)
@@ -25,7 +25,7 @@ main() {
         --links)
             exec </dev/tty
             [[ -s $state/links.txt ]] || { echo '此服务器没有保存链接。'; exit 1; }
-            cat "$state/links.txt" >/dev/tty
+            sed '1s/?.*$//' "$state/links.txt" >/dev/tty
             exit 0 ;;
         --authorize) exec </dev/tty ;;
         --setup|--update|--check|--dry-run) mode=${mode#--} ;;
@@ -35,7 +35,7 @@ main() {
     trap 'rm -rf -- "$work"' EXIT
     cd "$work"
     curl --proto '=https' --retry 3 --max-time 120 -fsSL "https://codeload.github.com/densw/HT/tar.gz/$revision" -o ht.tgz
-    echo '53ae677742e14382dd5cdb546f8ff5cd300240adb5d6748498ae2a507873c591  ht.tgz' | sha256sum -c -
+    echo '099d8d6879a957eeb447dbb3e31ff3b99ad258c574bb031784a85df7baf42475  ht.tgz' | sha256sum -c -
     tar -xzf ht.tgz --strip-components=1 --no-same-owner
     if [[ $mode == --authorize ]]; then
         python3 deploy/authorize.py
