@@ -11,6 +11,7 @@ import time
 
 import admin_auth
 import web_session
+import subscription_links
 from hosthatch_migrate import CRED, SITE, activate
 from hosthatch_api import read
 from wizard import Handler, Invalid, servers, tail_status, tail_view
@@ -48,7 +49,8 @@ class Admin:
 
     def status(self, session):
         cred = saved()
-        return dict(ip=self.site['public4'], project=cred.get('project',''),
+        return dict(ip=self.site['public4'], subscription=subscription_links.describe(self.site['public4']),
+                    project=cred.get('project',''),
                     id=cred.get('id', self.site['server_id']),
                     billing_ip=cred.get('billing_ip', self.site['public4']),
                     remaining=int(session['until']-time.monotonic()))
@@ -99,6 +101,13 @@ class Admin:
                 raise Invalid('新密码需为 12 至 128 个字符。')
             self.sessions.clear()
             return 200, {}
+        if action == 'rotate':
+            if body.get('confirm') is not True:
+                raise Invalid('请确认重置订阅 Token。')
+            result = subscription_links.rotate(self.site['public4'],body.get('version'))
+            if result is None:
+                return 409, dict(error='订阅地址已变化，请刷新后复制最新地址。')
+            return 200, result
         if action == 'status':
             return 200, self.status(session)
         if action in ('tail','reauth'):

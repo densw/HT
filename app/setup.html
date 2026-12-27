@@ -51,7 +51,14 @@ main:has(#guide:not([hidden])){max-width:480px;margin-top:12vh}
 .heading h1,.heading h2{margin:0}
 .divider{border-top:1px solid var(--line);margin-top:24px;padding-top:20px}
 #host,#source{font-family:Consolas,Menlo,monospace}
-#saved{color:var(--green)}
+#saved,#linkMessage{color:var(--green)}
+#rotate{color:#aa312c;border-color:#eccac7}
+#rotate:hover{background:#fff5f4}
+#links{display:flex;gap:8px;flex-wrap:wrap}
+#linkMode{flex:1 1 145px;min-width:0;background:white;color:inherit;font:inherit;border:1px solid #b9c9e0;border-radius:10px;padding:9px;min-height:44px}
+#copyLink{flex:1 0 auto}
+#linkMessage:empty{display:none}
+#linkMessage[data-error]{color:#aa312c}
 #returnHome{border:none;padding:0 4px;color:var(--blue);margin:-10px 0 10px}
 #tailAddress{font-size:13px}
 #tailHint{margin-top:12px}
@@ -115,6 +122,20 @@ code{font-family:Consolas,Menlo,monospace}
 <div class="heading"><h2>账单设置</h2><button class="primary" id="manage">更换密钥或切换 VPS</button></div>
 <p id="binding" class="small"></p>
 <p id="saved" role="status"></p>
+<div class="divider" id="subscription" hidden>
+<div class="heading"><h2>订阅地址</h2><button id="rotate">重置订阅 Token</button></div>
+<div id="links">
+<select id="linkMode" aria-label="选择订阅类型">
+<option value="">默认订阅</option>
+<option value="public">仅公网</option>
+<option value="tail">内置 Tailscale</option>
+</select>
+<button id="copyLink" class="primary">复制订阅地址</button>
+</div>
+<p id="linkMessage" role="status"></p>
+<div class="input" id="manualLink" hidden><input id="linkValue" readonly aria-label="订阅地址" autocomplete="off" spellcheck="false"></div>
+<p class="small">重置后所有旧订阅地址立即失效，请在每台设备上更新地址。已下载的节点配置仍可使用。</p>
+</div>
 <div class="divider">
 <div class="heading"><h2>Tailscale</h2><button id="tailRefresh">检查连接</button></div>
 <b id="tailState"></b><div id="tailAddress"></div>
@@ -210,6 +231,9 @@ function clearSession(){
   token='';
   admin=false;
   context=choice=null;
+  $('subscription').hidden=true;
+  $('linkMode').value='';
+  linkMessage('');
   document.querySelectorAll('input[type=password]').forEach(e=>e.value='');
   $('passwordBox').open=false;
   $('reauth').hidden=false;
@@ -297,6 +321,8 @@ function home(info,message=''){
   $('source').textContent=info.billing_ip||'未绑定';
   $('binding').textContent=info.id?(info.project?'项目 '+info.project+' · ':'')+'服务器 ID '+info.id:'请配置只读 API Key 并选择账单来源。';
   $('saved').textContent=message;
+  $('subscription').hidden=!info.subscription;
+  linkMessage('');
   show('admin');
   countdown();
   $('authorize').hidden=true;
@@ -305,6 +331,59 @@ function home(info,message=''){
   $('tailState').textContent='正在检查连接…';
   poll=setTimeout(()=>tail(),0);
 }
+function linkMessage(message,error=false){
+  $('linkMessage').textContent=message;
+  $('linkMessage').toggleAttribute('data-error',error);
+  $('manualLink').hidden=true;
+  $('linkValue').value='';
+}
+$('linkMode').onchange=()=>linkMessage('');
+$('copyLink').onclick=async()=>{
+  const current=context.subscription,mode=$('linkMode').value;
+  const url=new URL(current.url);
+  if(mode)url.searchParams.set('client',mode);
+  const valid=()=>context?.subscription===current&&$('linkMode').value===mode&&page==='admin';
+  try{
+    await navigator.clipboard.writeText(url.href);
+    if(valid())linkMessage('已复制订阅地址，请妥善保管。');
+  }catch{
+    if(!valid())return;
+    linkMessage('请长按或选中下方地址后复制。');
+    $('manualLink').hidden=false;
+    $('linkValue').value=url.href;
+    $('linkValue').focus();
+    $('linkValue').select();
+  }
+};
+$('rotate').onclick=()=>{
+  if(!confirm('确认重置订阅 Token？所有旧订阅地址将立即失效，每台设备都需要更新订阅地址。已下载的节点配置仍可使用。'))return;
+  run(async()=>{
+    const version=context.subscription.version;
+    linkMessage('正在重置订阅地址…');
+    try{
+      context.subscription=await api('rotate',{confirm:true,version});
+      linkMessage('重置成功，旧地址已失效。请选择订阅类型并复制新地址。');
+      if('BroadcastChannel' in window){
+        const channel=new BroadcastChannel('ht-subscription');
+        channel.postMessage('changed');
+        channel.close();
+      }
+    }catch(e){
+      if(!context)return;
+      try{
+        context.subscription=(await api('status')).subscription;
+        linkMessage(context.subscription.version!==version?'订阅地址已更新，请复制最新地址。':e.message,true);
+      }catch{
+        if(context){
+          $('subscription').hidden=true;
+          throw Error('无法核实当前订阅地址，请刷新页面。');
+        }
+      }
+    }finally{
+      if(page==='admin')poll=setTimeout(()=>tail(),0);
+    }
+  });
+};
 $('signIn').onsubmit=e=>{
   e.preventDefault();
   run(async()=>{

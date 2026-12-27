@@ -3,6 +3,7 @@ import ipaddress
 import hmac
 import speed_probe
 import web_session
+import subscription_links
 import diagnostics
 from functools import lru_cache
 from profiles import expand
@@ -194,7 +195,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, inventory)
         if url.path == '/api/traffic':
             with LOCK:
-                payload = dict(TRAFFIC)
+                payload = dict(TRAFFIC, subscription_version=subscription_links.version(data['token']))
             return self.respond(200 if payload['available'] else 503, payload)
         if url.path == '/api/subscription':
             uid = query.get('id', [data['inventory']['current']])[0]
@@ -223,6 +224,7 @@ class Handler(BaseHTTPRequestHandler):
             html = (BASE / 'dashboard.html').read_text(encoding='utf8')
             for tag, value in [('TAIL4', TAIL4), ('TAIL6', TAIL6), ('PUBLIC4', PUBLIC4), ('PUBLIC6', PUBLIC6)]:
                 html = html.replace('__'+tag+'__', value)
+            html = html.replace('__SUB_VERSION__', subscription_links.version(data['token']))
             html = html.replace('__SUB_TOKEN__', quote(data['token'], safe=''))
             return self.respond(200, html.encode(), 'text/html; charset=utf-8',
                                 {'X-Frame-Options':'DENY'})

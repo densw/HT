@@ -8,12 +8,20 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'deploy'))
 import admin
 import admin_auth
+import remote_server
 
 
 class AdminTests(unittest.TestCase):
     def setUp(self):
         self.site = dict(public4='192.0.2.1',server_id='1',tail4='100.64.0.1',tail6='fd00::1')
         self.api = admin.Admin(self.site)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.snapshot = Path(folder.name)/'snapshot.json'
+        self.snapshot.write_text(json.dumps(dict(token='old-test-token',subscriptions={})))
+        snapshot = patch.object(admin.subscription_links,'SNAPSHOT',self.snapshot)
+        snapshot.start()
+        self.addCleanup(snapshot.stop)
         self.token = 'test'
         self.api.sessions[self.token] = dict(until=10**10)
         saved = patch.object(admin,'saved',return_value=dict(project='a',id='1',key='existing'))
@@ -22,6 +30,58 @@ class AdminTests(unittest.TestCase):
 
     def call(self, action, **body):
         return self.api.dispatch(action,body,self.token,'client')
+
+    def test_rotate(self):
+        old = self.call('status')[1]['subscription']
+        links = self.snapshot.with_name('links.txt')
+        links.write_text(old['url'])
+        with self.assertRaises(admin.Invalid):
+            self.call('rotate',version=old['version'])
+        self.assertEqual(self.api.dispatch('rotate',{'confirm':True},'','client')[0],401)
+        data = dict(inventory=dict(current='one'),token='old-test-token',
+                    subscriptions=dict(one=dict(headers={},yaml='test')))
+        self.snapshot.write_text(json.dumps(data))
+        code, new = self.call('rotate',confirm=True,version=old['version'])
+        self.assertEqual(code,200)
+        self.assertNotEqual(new,old)
+        self.assertEqual(self.call('rotate',confirm=True,version=old['version'])[0],409)
+        self.assertEqual(self.call('status')[1]['subscription'],new)
+        result = json.loads(self.snapshot.read_text())
+        token = result.pop('token')
+        data.pop('token')
+        self.assertEqual(result,data)
+        self.assertIn(token,links.read_text())
+        self.assertNotIn('old-test-token',links.read_text())
+        with (patch.object(remote_server,'DATA',self.snapshot),
+              patch.object(remote_server,'apply_meter'),
+              patch.object(remote_server,'subscription_body',return_value='test')):
+            handler = object.__new__(remote_server.Handler)
+            handler.respond = lambda code,*args,**kwargs: code
+            for mode in ('','&client=public','&client=tail','&client=legacy','&client=ipv4'):
+                handler.headers = {}
+                for link, expected in [(old,401),(new,200)]:
+                    handler.path = link['url']+mode
+                    self.assertEqual(handler.do_GET(),expected)
+            handler.path = '/subscription'
+            for value, expected in [('old-test-token',401),(token,200)]:
+                handler.headers = {'Authorization':'Bearer '+value}
+                self.assertEqual(handler.do_GET(),expected)
+
+    def test_rotate_write_failure(self):
+        original = self.call('status')[1]['subscription']
+        links = self.snapshot.with_name('links.txt')
+        links.write_text('original')
+        replace = Path.replace
+
+        def fail_snapshot(path, target):
+            if target == self.snapshot:
+                raise OSError('unavailable')
+            return replace(path,target)
+
+        with patch.object(Path,'replace',fail_snapshot), self.assertRaises(OSError):
+            self.call('rotate',confirm=True,version=original['version'])
+        self.assertEqual(links.read_text(),'original')
+        self.assertEqual(self.call('status')[1]['subscription'],original)
 
     def test_password(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(admin_auth,'PASSWORD',Path(tmp)/'hash'):
