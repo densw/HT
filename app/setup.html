@@ -101,14 +101,15 @@ code{font-family:Consolas,Menlo,monospace}
 <button id="returnHome" hidden>← 返回服务器设置</button>
 <section id="guide" hidden>
 <h1>管理员登录</h1>
-<p id="reason">登录后可更换 API Key、切换账单 VPS 或重新登录 Tailscale。</p>
+<p id="reason">登录后可查看服务面板、管理账单和 Tailscale。</p>
 <form id="signIn" method="post" autocomplete="off">
 <label for="password"><b>管理员密码</b></label>
 <div class="input"><input type="password" id="password" required autocomplete="off" maxlength="128"></div>
-<button class="primary">登录服务器设置 →</button>
+<button class="primary">登录 →</button>
 </form>
 </section>
 <section id="admin" hidden>
+<a href="/" class="small">← 返回服务面板</a>
 <div class="heading"><h1>服务器设置</h1><button id="logout">退出登录</button></div>
 <div class="summary"><div><small>当前部署 · 公网 IPv4</small><b id="host"></b></div><div><small>账单来源 · 公网 IPv4</small><b id="source"></b></div></div>
 <div class="heading"><h2>账单设置</h2><button class="primary" id="manage">更换密钥或切换 VPS</button></div>
@@ -178,7 +179,10 @@ code{font-family:Consolas,Menlo,monospace}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-let token=location.hash.slice(1).replace(/^token=/,'');
+const dashboard=location.pathname==='/';
+let token=dashboard?'':location.hash.slice(1).replace(/^token=/,'');
+let generation=0;
+if(dashboard)document.title='登录 · Hosthatch';
 history.replaceState(null,'',location.pathname);
 let admin=false,context,deadline,clock,poll,page,choice,busy=false;
 const warn=msg=>{$('notice').textContent=msg;$('notice').hidden=!msg};
@@ -200,6 +204,7 @@ function show(id){
   window.scrollTo(0,0);
 }
 function clearSession(){
+  generation++;
   clearInterval(clock);
   clearTimeout(poll);
   token='';
@@ -213,22 +218,22 @@ function clearSession(){
   for(const id of ['source','host','binding','tailAddress','tailState','tailHint','saved'])$(id).textContent='';
   $('auth').removeAttribute('href');
   for(const id of ['matches','peers','billing'])$(id).replaceChildren();
-  $('clock').textContent='服务器设置';
+  $('clock').textContent=dashboard?'服务面板':'服务器设置';
   $('foot').textContent='';
 }
 function guide(reason){
   clearSession();
-  $('reason').textContent=reason||'登录后可更换 API Key、切换账单 VPS 或重新登录 Tailscale。';
+  $('reason').textContent=reason||'登录后可查看服务面板、管理账单和 Tailscale。';
   show('guide');
 }
 async function api(action,body={}){
-  const session=token;
+  const session=generation;
   const headers={'Content-Type':'application/json'};
-  if(session)headers.Authorization='Bearer '+session;
+  if(!admin&&token)headers.Authorization='Bearer '+token;
   const r=await fetch('/setup/'+(admin?'admin/':'')+action,{method:'POST',headers,
-    body:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(75000)});
+    body:JSON.stringify(body),credentials:admin?'same-origin':'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(75000)});
   const d=await r.json().catch(()=>null);
-  if(session!==token)throw new Error('会话已结束，请重新登录。');
+  if(session!==generation)throw new Error('会话已结束，请重新登录。');
   if(!d||!r.ok||(d.error&&!(admin&&d.state&&['tail','reauth'].includes(action)))){
     const tip=d?.error||'连接失败，请检查网络后重试。';
     if(admin&&r.status===401)guide();
@@ -306,14 +311,13 @@ $('signIn').onsubmit=e=>{
     admin=true;
     const password=$('password').value;
     $('password').value='';
-    const {token:session,...info}=await api('login',{password});
-    if(!session)throw new Error('未获取登录凭证，请重试。');
-    token=session;
-    home(info);
+    const info=await api('login',{password});
+    if(dashboard)location.replace('/');
+    else home(info);
   },'正在登录…');
 };
 $('logout').onclick=()=>run(async()=>{
-  try{await api('logout')}finally{guide('已退出登录。')}
+  await api('logout');guide('已退出登录。')
 });
 $('updatePassword').onsubmit=e=>{
   e.preventDefault();
@@ -362,6 +366,7 @@ $('reauth').onclick=()=>{
   if(confirm('重新登录可能暂时中断 Tailscale 连接。请使用原账号并选择原网络，避免地址变化。确定继续吗？'))tail('reauth');
 };
 window.addEventListener('pagehide',()=>guide());
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 $('paste').onclick=async()=>{
   try{
     const value=(await navigator.clipboard.readText()).trim();
@@ -385,7 +390,7 @@ $('keyForm').onsubmit=e=>{
     if(admin&&key&&!$('readOnly').checked){$('key').value=key;throw new Error('请确认新密钥已设置只读权限和到期日。')}
     if(!admin&&!key)throw new Error('请先粘贴 API Key。');
     const {servers}=await api('discover',{key});
-    if(!token)return;
+    if(!admin&&!token)return;
     show('servers');
     $('matches').replaceChildren();
     setChoice(null);
@@ -420,7 +425,7 @@ $('select').onclick=()=>{
   }
   run(async()=>{
     const d=await api('select',{id:choice.id,project:choice.project});
-    if(!token)return;
+    if(!admin&&!token)return;
     $('billing').replaceChildren();
     for(const [name,value] of [['已用 / 总额度',d.used+' / '+d.total],['续费日期',d.due_date]]){
       const part=document.createElement('div');part.append(element('small',name),element('b',value));$('billing').append(part)
@@ -434,7 +439,7 @@ function check(action='tail'){
   run(async()=>{
     ready=false;
     const info=await api(action);
-    if(!token)return;
+    if(!admin&&!token)return;
     const {state,url,hostname,tail4,tail6,peers=[]}=info;
     ready=state==='Running'&&!!tail4&&!!tail6;
     $('state').textContent=ready?'已连接 · '+(hostname||'VPS'):({NeedsLogin:'等待登录',NeedsMachineAuth:'等待设备审批',Stopped:'未启动'})[state]||'正在连接';
@@ -479,7 +484,13 @@ $('finish').onclick=()=>run(async()=>{
   show('done');
 },'正在保存配置，请勿关闭页面…');
 async function init(){
-  if(!token){guide();return}
+  if(dashboard){guide();return}
+  if(!token){
+    admin=true;
+    try{home(await api('status'))}
+    catch{guide()}
+    return;
+  }
   try{context=await api('status')}
   catch{guide('无法验证临时链接。请重新打开 SSH 终端给出的完整链接。');return}
   $('foot').textContent='当前 VPS · '+context.ip+(context.id?' · ID '+context.id:'')+' · 刷新页面需重新打开临时链接';

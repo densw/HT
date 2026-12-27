@@ -10,6 +10,7 @@ import subprocess
 import time
 
 import admin_auth
+import web_session
 from hosthatch_migrate import CRED, SITE, activate
 from hosthatch_api import read
 from wizard import Handler, Invalid, servers, tail_status, tail_view
@@ -145,10 +146,22 @@ class AdminHandler(Handler):
         return self.headers.get('Origin') == 'https://'+session.site['public4']+':8443'
 
     def execute(self, session, body):
-        auth = self.headers.get('Authorization','')
-        token = auth[7:] if auth.startswith('Bearer ') else ''
-        return session.dispatch(self.path.removeprefix('/setup/admin/'), body, token,
-                                self.headers.get('X-Real-IP',''))
+        action = self.path.removeprefix('/setup/admin/')
+        token = web_session.cookie_value(self.headers)
+        code, data = session.dispatch(action, body, token, self.headers.get('X-Real-IP',''))
+        if code == 200 and action in ('login','logout','password'):
+            session.sessions.pop(token, None)
+            web_session.publish(session.sessions)
+            value = data.pop('token', '')
+            age = 1200 if value else 0
+            self.cookie = (f'{web_session.COOKIE}={value}; Path=/; Secure; HttpOnly; '
+                           f'SameSite=Strict; Max-Age={age}')
+        return code, data
+
+    def end_headers(self):
+        if hasattr(self,'cookie'):
+            self.send_header('Set-Cookie',self.cookie)
+        super().end_headers()
 
 
 if __name__ == '__main__':
@@ -160,6 +173,7 @@ if __name__ == '__main__':
         os.chown(path,0,grp.getgrnam('www-data').gr_gid)
         path.chmod(0o660)
         server.session = Admin(json.loads(SITE.read_text()))
+        web_session.publish({})
         server.timeout = 2
         while True:
             server.handle_request()

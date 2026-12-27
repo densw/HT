@@ -70,7 +70,7 @@ import json,pathlib
 p=pathlib.Path('/var/lib/clash-sub-api/snapshot.json')
 t=json.loads(p.read_text())['token']
 url='https://'+pathlib.Path('public4').read_text()+':8443'
-p.with_name('links.txt').write_text(url+'/?token='+t+'\n'+url+'/subscription?client=public&token='+t+'\n'+url+'/subscription?client=tail&token='+t+'\n'+url+'/subscription?token='+t+'\n')
+p.with_name('links.txt').write_text(url+'/'+'\n'+url+'/subscription?client=public&token='+t+'\n'+url+'/subscription?client=tail&token='+t+'\n'+url+'/subscription?token='+t+'\n')
 PY
 echo "Private panel and subscription URLs: /var/lib/clash-sub-api/links.txt (root only)"
 systemctl daemon-reload

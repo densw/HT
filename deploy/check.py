@@ -15,7 +15,9 @@ for attempt in range(8):
     except OSError:
         if attempt==7:raise
         time.sleep(1)
-assert b'tailPanel' in page and site['tail4'].encode() in page
+assert b'signIn' in page and b'tailPanel' not in page and d['token'].encode() not in page
+with get('/?token='+d['token'],False) as old:
+    assert old.url == origin+'/' and b'signIn' in old.read()
 if (app/'setup.html').exists():
     with get('/setup/',False) as setup:
         assert setup.headers.get_content_type() == 'text/html'
@@ -27,7 +29,9 @@ if (app/'admin.py').exists():
         raise AssertionError('Admin authentication missing')
     except urllib.error.HTTPError as exc:
         assert exc.code == 401
-cfg=get('/subscription').read()
+with get('/subscription') as sub:
+    assert sub.headers['profile-web-page-url']==origin+'/'
+    cfg=sub.read()
 assert cfg==get('/subscription',ua='Shadowrocket/2').read()
 c=yaml.safe_load(cfg)
 assert len(c['proxies'])==24 and len(c['rules'])==695 and len(c['proxy-groups'])==14
@@ -39,16 +43,17 @@ assert sum(n.get('dialer-proxy') == 'Tailscale' for n in tail['proxies']) == 8
 base=yaml.safe_load(d['subscriptions'][d['inventory']['current']]['yaml'])
 assert base == yaml.safe_load(get('/subscription?client=legacy').read())
 assert all(n in c['proxies'] for n in base['proxies']) and base['rules']==c['rules']
-assert len(json.load(get('/api/diagnostics'))['listeners'])==7
 subprocess.run(['python3','deploy/listening.py'],check=True)
-for path in ['/desktop/windows','/desktop/mac']:
-    assert site['tail4'].encode() in get(path).read()
-    try:get(path,False)
-    except urllib.error.HTTPError as e:assert e.code==401
-    else:raise AssertionError('Missing authentication')
-assert len(json.load(get('/api/inventory'))['nodes'])==24
-assert json.load(get('/api/subscription'))['usage']['total']>0
+for path in ['/desktop/windows','/desktop/mac','/api/inventory','/api/subscription','/api/traffic','/api/diagnostics']:
+    for auth in (True, False):
+        try:get(path if auth else path+'?token='+d['token'],auth)
+        except urllib.error.HTTPError as e:assert e.code==401
+        else:raise AssertionError('Unexpected panel access')
+try:get('/subscription',False)
+except urllib.error.HTTPError as e:assert e.code==401
+else:raise AssertionError('Missing subscription authentication')
+assert 'total=' in sub.headers['subscription-userinfo']
 subprocess.run(['systemctl','is-active','clash-sub-api','hosthatch-meter.path','hosthatch-meter.timer','nginx'],check=True)
 if Path('/etc/hosthatch-nodes/sshd_config').exists():
     subprocess.run(['systemctl','is-active','hh-reality.service','hh-hy@4.service','hh-hy@6.service','hh-forward.service','hh-cert.timer','tailscaled'],check=True)
-print(origin,'OK: 24 nodes, 14 groups, 695 rules, billing, desktop downloads, authentication')
+print(origin,'OK: 24 nodes, 14 groups, 695 rules, billing headers, access isolation')

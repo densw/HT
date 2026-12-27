@@ -2,6 +2,7 @@
 import ipaddress
 import hmac
 import speed_probe
+import web_session
 import diagnostics
 from functools import lru_cache
 from profiles import expand
@@ -130,10 +131,10 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != '/api/refresh' and not self.path.startswith('/api/speed/'):
             return self.respond(404, {'error': 'Not found'})
         try:
-            token = json.loads(DATA.read_text())['token']
-            if not hmac.compare_digest(self.headers.get('Authorization', '').encode(),
-                                       ('Bearer ' + token).encode()):
-                return self.respond(401, {'error': 'Bearer token required'})
+            if not web_session.valid(self.headers):
+                return self.respond(401, {'error': 'Login required'})
+            if self.headers.get('Origin') != ORIGIN:
+                return self.respond(403, {'error': 'Invalid origin'})
             if self.path.startswith('/api/speed/'):
                 return speed_probe.handle(self)
             with LOCK:
@@ -161,9 +162,17 @@ class Handler(BaseHTTPRequestHandler):
             icon = Path(__file__).with_name('apple-touch-icon.png')
             return self.respond(200, icon.read_bytes(), 'image/png')
         query = parse_qs(url.query)
-        token = self.headers.get('Authorization', '').removeprefix('Bearer ') or query.get('token', [''])[0]
-        if not hmac.compare_digest(token, data['token']):
-            return self.respond(401, {'error': 'Bearer token required'})
+        if url.path == '/subscription':
+            token = self.headers.get('Authorization', '').removeprefix('Bearer ') or query.get('token', [''])[0]
+            if not hmac.compare_digest(token.encode(), data['token'].encode()):
+                return self.respond(401, {'error': 'Subscription token required'})
+        elif url.path == '/' and url.query:
+            return self.respond(303, b'', headers={'Location':'/'})
+        elif not web_session.valid(self.headers):
+            if url.path == '/':
+                return self.respond(200, (BASE/'setup.html').read_bytes(), 'text/html; charset=utf-8',
+                                    {'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"})
+            return self.respond(401, {'error': 'Login required'})
         if url.path == '/api/diagnostics':
             return self.respond(200, diagnostics.report())
         if url.path in HELPERS:
@@ -199,7 +208,7 @@ class Handler(BaseHTTPRequestHandler):
             if profile is None:
                 return self.respond(404, {'error': 'Unknown or unsupported subscription'})
             headers = dict(profile['headers'])
-            headers['profile-web-page-url'] = ORIGIN + '/?token=' + quote(data['token'])
+            headers['profile-web-page-url'] = ORIGIN + '/'
             client = client_type(query, self.headers.get('User-Agent', ''))
             headers.update({'Vary': 'User-Agent', 'X-Subscription-Client': client})
             if client == 'ipv4':
@@ -214,7 +223,9 @@ class Handler(BaseHTTPRequestHandler):
             html = (BASE / 'dashboard.html').read_text(encoding='utf8')
             for tag, value in [('TAIL4', TAIL4), ('TAIL6', TAIL6), ('PUBLIC4', PUBLIC4), ('PUBLIC6', PUBLIC6)]:
                 html = html.replace('__'+tag+'__', value)
-            return self.respond(200, html.encode(), 'text/html; charset=utf-8')
+            html = html.replace('__SUB_TOKEN__', quote(data['token'], safe=''))
+            return self.respond(200, html.encode(), 'text/html; charset=utf-8',
+                                {'X-Frame-Options':'DENY'})
         return self.respond(404, {'error': 'Not found'})
 
 
