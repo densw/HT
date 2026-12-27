@@ -7,12 +7,12 @@ main() {
         echo "请使用 root 登录 VPS 后执行。" >&2
         exit 1
     fi
-    local mode=${1:-install} sid='' revision='e5a3f5d973664018e88ff9f011930d7d1d08a0c9'
+    local mode=${1:-install} sid='' revision='408addefca4172194fc57e81dfa30691a8a0636f'
     local state=/var/lib/clash-sub-api
     case "$mode" in
         install)
             if [[ -e $state/snapshot.json ]]; then
-                echo '已检测到现有部署，未修改。网页引导请用 --setup，更新请用 --update。'
+                echo '已检测到现有部署，未修改。日常管理请打开面板中的管理设置，升级请用 --update。'
                 exit 0
             fi
             source /etc/os-release
@@ -35,7 +35,7 @@ main() {
     trap 'rm -rf -- "$work"' EXIT
     cd "$work"
     curl --proto '=https' --retry 3 --max-time 120 -fsSL "https://codeload.github.com/densw/HT/tar.gz/$revision" -o ht.tgz
-    echo 'f05f3b6e6374faf409ad985b4f736cd974ca6ac058823bc80097625896d1284a  ht.tgz' | sha256sum -c -
+    echo '53ae677742e14382dd5cdb546f8ff5cd300240adb5d6748498ae2a507873c591  ht.tgz' | sha256sum -c -
     tar -xzf ht.tgz --strip-components=1 --no-same-owner
     if [[ $mode == --authorize ]]; then
         python3 deploy/authorize.py
