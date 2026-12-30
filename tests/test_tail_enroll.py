@@ -65,6 +65,11 @@ class DeferredTailTests(unittest.TestCase):
             self.assertTrue(all(p['server'] in (api.PUBLIC4,api.PUBLIC6) for p in parsed['proxies']))
             self.assertNotIn('Tailscale',body.decode())
         with patch.object(api.web_session,'valid',return_value=True):
+            handler.path = '/api/diagnostics'
+            report = dict(listeners=[dict(name='REALITY'),dict(name='SSH')])
+            with patch.object(api.diagnostics,'report',return_value=report):
+                self.assertEqual(handler.do_GET()[1]['listeners'],[dict(name='REALITY')])
+                self.assertEqual(len(report['listeners']),2)
             handler.path = '/api/inventory'
             _,data,_ = handler.do_GET()
             self.assertEqual(len(data['nodes']),12)

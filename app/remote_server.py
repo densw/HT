@@ -186,7 +186,10 @@ class Handler(BaseHTTPRequestHandler):
                                     {'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"})
             return self.respond(401, {'error': 'Login required'})
         if url.path == '/api/diagnostics':
-            return self.respond(200, diagnostics.report())
+            report = diagnostics.report()
+            if TAIL_PENDING and 'listeners' in report:
+                report = dict(report, listeners=[x for x in report['listeners'] if x['name'] != 'SSH'])
+            return self.respond(200, report)
         if url.path in HELPERS:
             if TAIL_PENDING:
                 return self.respond(409, {'error': 'Connect Tailscale first'})
