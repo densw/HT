@@ -157,6 +157,20 @@ class Session:
         return dict(ok=True)
 
 
+def service_error(path, exc):
+    action = path.rsplit('/', 1)[-1]
+    if action in ('tail','reauth','start'):
+        return '无法连接 Tailscale，请检查 tailscaled 服务状态。'
+    if isinstance(exc, subprocess.CalledProcessError) and exc.cmd:
+        if exc.cmd[0] == 'systemd-creds':
+            return '账单密钥加密或解密失败，请检查服务器的 systemd 凭据存储。'
+        if exc.cmd[0] == 'systemctl' and 'hosthatch-meter.service' in exc.cmd:
+            return '账单采集服务启动失败，请检查 HostHatch 密钥权限和采集日志。'
+    if action in ('discover','select','save','status','finish'):
+        return '账单操作失败，请检查服务器到 HostHatch 的连接及本机凭据存储。'
+    return '服务器暂时无法完成操作，请稍后重试。'
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args):
         pass
@@ -195,8 +209,8 @@ class Handler(BaseHTTPRequestHandler):
         except HTTPError as e:
             reason = {401:'密钥无效或已到期。',403:'无权读取此项目。',429:'请求过多，请稍后重试。'}
             return self.reply(400,dict(error=reason.get(e.code,'HostHatch 请求失败。')))
-        except (OSError,subprocess.SubprocessError):
-            return self.reply(503,dict(error='服务暂不可用，请检查网络及 Tailscale 状态后重试。'))
+        except (OSError,subprocess.SubprocessError) as exc:
+            return self.reply(503,dict(error=service_error(self.path,exc)))
         except (KeyError,ValueError,TypeError,AttributeError):
             return self.reply(400,dict(error='请检查密钥、主 IP 和账单字段是否完整。'))
         self.reply(code,data)

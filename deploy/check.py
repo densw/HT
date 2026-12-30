@@ -25,6 +25,14 @@ if (app/'setup.html').exists():
         assert setup.headers.get_content_type() == 'text/html'
         assert b'https://console.hosthatch.com/users/profile/' in setup.read()
 if (app/'admin.py').exists():
+    # Use a disposable value inside the same read-only filesystem view as ht-admin.
+    pid = subprocess.check_output(['systemctl','show','ht-admin','-p','MainPID','--value'],text=True).strip()
+    assert pid.isdigit() and int(pid)>1, 'Management service is not running'
+    cmd = ['nsenter','--target',pid,'--mount','--','systemd-creds']
+    probe = b'ht-billing-preflight'
+    encrypted = subprocess.check_output(cmd+['encrypt','--name=hosthatch','-','-'],input=probe,timeout=15)
+    assert subprocess.check_output(cmd+['decrypt','--name=hosthatch','-','-'],input=encrypted,timeout=15)==probe
+    print('Verified billing credential encryption in ht-admin mount namespace')
     req=u.Request(origin+'/setup/admin/status',data=b'{}',headers={'Content-Type':'application/json','Origin':origin})
     try:
         u.urlopen(req,timeout=7)

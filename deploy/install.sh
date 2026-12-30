@@ -25,6 +25,8 @@ fi
 test -s "$snap" || { echo "No snapshot. Run the installer on a clean VPS."; exit 1; }
 test -f /etc/nginx/conf.d/clash-sub-public.conf
 for account in hhmeter clashsub; do id "$account" >/dev/null; done
+# The sandboxed admin cannot create the system credential secret on first save.
+systemd-creds setup || { echo '无法初始化账单凭据存储，请检查 /var/lib/systemd 的可写性。' >&2; exit 1; }
 install -d -m700 /etc/credstore.encrypted
 install -d -o hhmeter -g hhmeter -m755 /var/lib/hosthatch-meter
 python3 deploy/site.py "$sid"

@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'deploy'))
 import wizard
+import subprocess
 
 
 class WizardTests(unittest.TestCase):
@@ -26,6 +27,15 @@ class WizardTests(unittest.TestCase):
     def discover(self):
         with patch.object(wizard,'fetch',side_effect=self.api):
             return self.session.dispatch('discover',dict(key='fake-secret'))
+
+    def test_billing_error_guidance(self):
+        error = subprocess.CalledProcessError(1,['systemd-creds','encrypt','private-value'])
+        message = wizard.service_error('/setup/admin/save',error)
+        self.assertIn('systemd',message)
+        self.assertNotIn('private-value',message)
+        for action in ('discover','select','save','status'):
+            self.assertNotIn('Tailscale',wizard.service_error('/setup/admin/'+action,OSError()))
+        self.assertIn('Tailscale',wizard.service_error('/setup/admin/reauth',OSError()))
 
     def test_projects_and_page(self):
         choices = self.discover()
