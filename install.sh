@@ -7,7 +7,7 @@ main() {
         echo "请使用 root 登录 VPS 后执行。" >&2
         exit 1
     fi
-    local mode=${1:-install} sid='' revision='881a0ed56e2a927f6616f580932d17c2571ef9eb'
+    local mode=${1:-install} sid='' revision='eb3b76fd37f400a7b56076dbf9464154905ca87c'
     local state=/var/lib/clash-sub-api
     show_links() {
         local urls
@@ -40,7 +40,7 @@ main() {
     trap 'rm -rf -- "$work"' EXIT
     cd "$work"
     curl --proto '=https' --retry 3 --max-time 120 -fsSL "https://codeload.github.com/densw/HT/tar.gz/$revision" -o ht.tgz
-    echo '681c1e41439eab3fd471d90c4fae285cc21825faf5ac574581c0670f0ef67fb6  ht.tgz' | sha256sum -c -
+    echo '321bfd429162f9c9d9dcafc21c01a7f6ba9079c5f612172a571f65af14d97fa8  ht.tgz' | sha256sum -c -
     tar -xzf ht.tgz --strip-components=1 --no-same-owner
     if [[ $mode == --authorize ]]; then
         python3 deploy/authorize.py
