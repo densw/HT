@@ -3,6 +3,7 @@ import ipaddress
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import socketserver
 import subprocess
@@ -27,11 +28,32 @@ def saved():
     return json.loads(raw) if raw.startswith(b'{') else {}
 
 
+def start_tail(method, key, reauthenticate):
+    args = ['tailscale','up','--timeout=15m']
+    if reauthenticate:
+        args.append('--force-reauth')
+    options = dict(stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    if method == 'web' and not key:
+        return subprocess.Popen(args,stdin=subprocess.DEVNULL,**options)
+    if method != 'key' or not isinstance(key,str) or not re.fullmatch(r'tskey-auth-[A-Za-z0-9_-]{12,500}',key):
+        raise Invalid('请粘贴完整的 Tailscale Auth Key，不能使用 HostHatch API Key。')
+    # Tailscale supports file: auth keys. Pass a bounded value through an anonymous
+    # pipe so that neither argv, environment variables nor files contain the key.
+    reader, writer = os.pipe()
+    with os.fdopen(reader,'rb') as source:
+        with os.fdopen(writer,'wb') as target:
+            target.write(key.encode('ascii'))
+        return subprocess.Popen(args+['--auth-key=file:/dev/stdin'],stdin=source,**options)
+
+
 class Admin:
     def __init__(self, site):
         self.site = site
         self.sessions = {}
         self.proc = None
+        self.method = None
+        self.deadline = 0
+        self.next_check = None
 
     def expire(self):
         now = time.monotonic()
@@ -48,6 +70,22 @@ class Admin:
                     billing_ip=cred.get('billing_ip', self.site['public4'] if CRED.exists() else ''),
                     remaining=int(session['until']-time.monotonic()))
 
+    def finish_join(self):
+        # Approval can finish after the browser is closed. Only follow an explicit
+        # join request, and never change the binding of an already provisioned VPS.
+        if self.next_check is None or time.monotonic() < self.next_check:
+            return
+        if self.proc.poll() is None:
+            return
+        self.next_check = None
+        if time.monotonic() < self.deadline and self.proc.returncode == 0 and self.site.get('tail_pending'):
+            try:
+                result = self.tail('tail',{})
+                if not result.get('error') and self.site.get('tail_pending'):
+                    self.next_check = time.monotonic()+15
+            except (OSError,ValueError,KeyError,subprocess.SubprocessError):
+                self.next_check = time.monotonic()+15
+
     def tail(self, action, body):
         view, _ = tail_view(tail_status())
         view.pop('peers')
@@ -56,19 +94,30 @@ class Admin:
             if body.get('confirm') is not True:
                 raise Invalid('请确认重新授权可能中断 Tailscale 连接。')
             if not pending:
-                args = ['tailscale','up','--timeout=15m']
-                if not self.site.get('tail_pending'):
-                    args.append('--force-reauth')
-                self.proc = subprocess.Popen(args,
-                                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                             stderr=subprocess.DEVNULL)
+                method = body.get('method','web')
+                key = body.pop('key',None)
+                self.proc = start_tail(method,key,not self.site.get('tail_pending'))
+                self.method = method
+                self.next_check = time.monotonic()+1
+                self.deadline = self.next_check+1800
                 pending = True
+                view.pop('url',None)
+        if self.method:
+            view['method'] = self.method
+        if self.method == 'key' or not pending:
+            view.pop('url',None)
         if self.proc and not pending and self.proc.returncode:
-            view['error'] = '授权未完成，请重新登录并检查设备审批状态。'
+            view['error'] = ('加入失败，请检查 Auth Key 是否有效、已过期或已使用，并检查设备审批。'
+                             if self.method=='key' else '网页授权未完成，请重新登录并检查设备审批。')
         if (not pending and self.site.get('tail_pending') and view['state']=='Running'
-                and view.get('tail4') and view.get('tail6')):
+                and view.get('tail4') and view.get('tail6') and not view.get('error')):
             from tail_enroll import enroll
-            enroll(self.site,view)
+            try:
+                enroll(self.site,view)
+                self.next_check = None
+            except (OSError,ValueError,KeyError,subprocess.SubprocessError):
+                self.next_check = None
+                view['error'] = '已加入网络，但节点更新失败。请检查服务后点击检查连接重试。'
         view['pending'] = pending
         view['mismatch'] = view['state'] == 'Running' and any(
             view.get(k) != self.site[k] for k in ('tail4','tail6'))
@@ -174,3 +223,4 @@ if __name__ == '__main__':
         while True:
             server.handle_request()
             server.session.expire()
+            server.session.finish_join()

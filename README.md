@@ -36,7 +36,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/densw/HT/main/install.sh)
 在面板顶部打开 **管理设置**。无需设置密码，也可以跳过以下配置。
 
 - **账单** 未配置时仍能查看实时网卡流量。在 [HostHatch 个人设置](https://console.hosthatch.com/users/profile/) 创建带有效期的只读 API Key，粘贴后核对目标 VPS 的项目、主 IP、用量和续费日。保存后自动同步。切换账单来源不会迁移节点。
-- **Tailscale** 打开授权页，登录目标网络并按需审批，返回设置页等待双栈地址生效。首次启用时会短暂重启节点服务。已有网络重新授权请使用原账号和原网络。SSH 转发仅向单独授权的设备开放。
+- **Tailscale** 在管理设置中选「网页授权」登录目标网络，或选「Auth Key」，从 [Tailscale 控制台](https://login.tailscale.com/admin/settings/keys) 创建一次性、非临时设备密钥，粘贴后点「一键加入 Tailscale」。密钥通过匿名管道传给本机 CLI，勿放入订阅或聊天。若需设备审批，请到 [Machines](https://login.tailscale.com/admin/machines) 批准。双栈地址生效后自动更新服务端订阅，客户端刷新原地址即可。首次启用时会短暂重启节点服务。已有网络重新授权请使用原账号和原网络。SSH 转发仅向单独授权的设备开放。
 - **订阅地址** 允许复制与重置。确认重置后旧订阅地址立即失效，已下载的配置仍可使用。面板链接保持不变。
 
 ## Windows 和 macOS

@@ -55,11 +55,20 @@ main:has(#guide:not([hidden])){max-width:480px;margin-top:12vh}
 #tailAddress{font-size:13px}
 #tailHint{margin-top:12px}
 #authorize{margin:12px 0}
+#tailMethods{padding:0;margin:0;border:0;min-width:0}
+.tailModes{display:flex;background:var(--bg);padding:4px;border-radius:12px;gap:4px;margin-bottom:14px}
+.tailModes button{flex:1;background:none;border-color:transparent;color:var(--muted);padding:6px}
+.tailModes [aria-pressed=true]{color:var(--blue);border-color:var(--line);background:white;box-shadow:0 2px 5px #172b4d0a}
+#tailKeyJoin,#reauth{width:100%}
+#tailKeyPanel .heading{flex-wrap:wrap;margin-bottom:6px}
+#tailKeyPanel a{font-size:14px}
+#tailKeyPanel small{display:block;margin-bottom:12px}
+#tailHint[data-error]{color:#aa312c}
 #admin .heading button{flex-shrink:0}
 .input{padding:4px 5px 4px 14px;border:1px solid #b9c9e0;border-radius:12px;margin:6px 0 12px}
 .input:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--soft)}
 .input input{width:100%;min-width:0;outline:0;border:none;font-size:16px;padding:5px 0}
-#paste{flex:none;min-height:40px;color:var(--blue);background:var(--soft);border:none}
+#paste,#tailPaste{flex:none;min-height:40px;color:var(--blue);background:var(--soft);border:none}
 .row{cursor:pointer;font-size:14px;align-items:flex-start;gap:9px;min-height:36px;padding:5px 0}
 .row input{margin:3px 0 0;width:17px;height:17px;accent-color:var(--blue);flex:none}
 .item{padding:12px 15px;border:1px solid var(--line);border-radius:12px;margin-top:8px}
@@ -123,7 +132,20 @@ main:has(#guide:not([hidden])){max-width:480px;margin-top:12vh}
 <b id="tailState"></b><div id="tailAddress"></div>
 <p id="tailHint" aria-live="polite"></p>
 <a id="authorize" class="link primary" target="_blank" rel="noopener noreferrer" hidden>打开 Tailscale 授权页 ↗</a>
-<button id="reauth">重新登录 Tailscale</button>
+<fieldset id="tailMethods" aria-label="Tailscale 接入方式" hidden>
+<div class="tailModes">
+<button type="button" aria-pressed="true" id="tailWeb" aria-controls="reauth">网页授权</button>
+<button type="button" aria-pressed="false" id="tailByKey" aria-controls="tailKeyPanel">Auth Key</button>
+</div>
+<button type="button" id="reauth">打开网页授权</button>
+<form id="tailKeyPanel" method="post" autocomplete="off" hidden>
+<div class="heading"><label for="tailKey"><b>Tailscale Auth Key</b></label>
+<a href="https://login.tailscale.com/admin/settings/keys" target="_blank" rel="noopener noreferrer">创建密钥 ↗</a></div>
+<small>在目标网络创建一次性密钥，关闭 Reusable 和 Ephemeral。请勿填入 HostHatch API Key。</small>
+<div class="input"><input type="password" id="tailKey" placeholder="tskey-auth-…" maxlength="512" required spellcheck="false" autocomplete="off" autocapitalize="none"><button type="button" id="tailPaste">粘贴</button></div>
+<button id="tailKeyJoin" class="primary">一键加入 Tailscale</button>
+</form>
+</fieldset>
 </div>
 </section>
 <section id="access" hidden>
@@ -159,6 +181,7 @@ history.replaceState(null,'',location.pathname);
 const warn=msg=>{$('notice').textContent=msg;$('notice').hidden=!msg};
 function show(id){
   clearTimeout(poll);
+  $('tailKey').value='';
   page=id;
   document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==id);
   $('returnHome').hidden=!['access','servers'].includes(id);
@@ -252,7 +275,9 @@ function home(info,message=''){
   $('binding').textContent=info.billing_configured?
     (info.project?'项目 '+info.project+' · ':'')+'服务器 ID '+info.id:
     '可选。绑定 HostHatch 后显示流量和续费日，未绑定也可使用订阅。';
-  $('reauth').textContent=info.tail_pending?'连接 Tailscale':'重新登录 Tailscale';
+  tailMode(false);
+  $('tailMethods').hidden=true;
+  tailConnected=false;
   const builtIn=$('linkMode').querySelector('[value="tail"]');
   builtIn.hidden=builtIn.disabled=!!info.tail_pending;
   if(info.tail_pending&&$('linkMode').value==='tail')$('linkMode').value='';
@@ -337,33 +362,75 @@ $('manage').onclick=()=>{
   $('changeKey').textContent='返回密钥设置';
   show('access');
 };
-function tail(action='tail'){
+let tailConnected=false;
+function tailMode(byKey){
+  $('tailKey').value='';
+  $('tailWeb').setAttribute('aria-pressed',String(!byKey));
+  $('tailByKey').setAttribute('aria-pressed',String(byKey));
+  $('reauth').hidden=byKey;
+  $('tailKeyPanel').hidden=!byKey;
+  warn('');
+}
+function tail(action='tail',body={}){
   run(async()=>{
-    const {state,url,hostname,tail4,tail6,pending,mismatch,error}=await api(action,action==='reauth'?{confirm:true}:{});
-    if(context.tail_pending&&state==='Running'&&tail4&&tail6&&!pending&&!mismatch&&!error){
+    const {state,url,hostname,tail4,tail6,pending,mismatch,error,method}=await api(action,body);
+    tailConnected=state==='Running';
+    if(context.tail_pending&&tailConnected&&tail4&&tail6&&!pending&&!mismatch&&!error){
       const updated=await api('status');
-      if(!updated.tail_pending){home(updated,'Tailscale 已连接，请在客户端更新订阅。');return}
+      if(!updated.tail_pending){home(updated,'Tailscale 已连接。请在客户端更新原订阅，地址不变。');return}
     }
-    const auth=$('authorize'),approve=state==='NeedsMachineAuth';
+    const auth=$('authorize'),approve=state==='NeedsMachineAuth',byKey=method==='key'||body.method==='key';
     auth.hidden=true;auth.removeAttribute('href');
-    if(approve||/^https:\/\/login\.tailscale\.com\//.test(url)){
+    if(approve||(!error&&!byKey&&/^https:\/\/login\.tailscale\.com\//.test(url))){
       auth.href=approve?'https://login.tailscale.com/admin/machines':url;
       auth.textContent=approve?'打开设备审批页 ↗':'打开 Tailscale 授权页 ↗';
       auth.hidden=false;
     }
-    $('tailState').textContent=(pending?'等待授权':({Running:'已连接',NeedsLogin:'等待登录',Stopped:'未启动',NeedsMachineAuth:'等待设备审批'})[state]||state||'未知')+(hostname?' · '+hostname:'');
+    const progress=approve?'等待设备审批':pending?(byKey?'正在加入网络…':'等待授权'):null;
+    $('tailState').textContent=(progress||({Running:'已连接',NeedsLogin:'等待登录',Stopped:'未启动',NeedsMachineAuth:'等待设备审批'})[state]||state||'未知')+(hostname?' · '+hostname:'');
     $('tailAddress').textContent=[tail4,tail6].filter(Boolean).join(' · ');
-    $('tailHint').textContent=error||(mismatch?'当前地址与订阅不一致，请使用原账号重新登录并核对原网络。':
+    $('tailHint').toggleAttribute('data-error',!!error||!!mismatch&&!pending);
+    $('tailHint').textContent=error||(
       approve?'请在 Machines 中批准此 VPS，完成后返回此页。':
       !auth.hidden?(context.tail_pending?'在官方页面选择目标网络并授权此 VPS，然后返回。':'请在官方页面选择原账号和网络，授权后返回此页。'):
-      pending?'正在等待授权链接…':context.tail_pending?'可选。公网节点已可使用。需要内网节点时，再把 VPS 和设备加入同一个 Tailscale 网络。':'为保留原有地址，请使用同一账号和网络重新登录。');
-    $('reauth').hidden=!!pending;
+      pending?(byKey?'正在验证密钥，连接成功后自动更新订阅。':'正在等待授权链接…'):
+      mismatch?'当前地址与订阅不一致，请使用原账号重新登录并核对原网络。':
+      context.tail_pending?'可选。连接后自动更新订阅，公网节点可继续使用。':'重新授权时请使用原账号和原网络，以保留当前地址。');
+    $('tailMethods').hidden=!!pending||approve;
+    if(pending||approve)$('tailKey').value='';
+    $('reauth').textContent=context.tail_pending&&!tailConnected?'开始网页授权':'重新进行网页授权';
+    $('tailKeyJoin').textContent=context.tail_pending&&!tailConnected?'一键加入 Tailscale':'使用密钥重新授权';
     if(!error&&(pending||approve||!auth.hidden))poll=setTimeout(()=>tail(),4000);
-  });
+  },action==='reauth'?'正在请求 Tailscale 授权…':'');
+}
+function join(method){
+  if(busy||page!=='admin'||$('tailMethods').hidden)return;
+  const body={confirm:true,method};
+  if(method==='key'){
+    body.key=$('tailKey').value.trim();
+    $('tailKey').value='';
+    if(!/^tskey-auth-[a-zA-Z0-9_-]+$/.test(body.key)){
+      warn('请输入以 tskey-auth- 开头的 Tailscale Auth Key。');$('tailKey').focus();return;
+    }
+  }
+  if((!context.tail_pending||tailConnected)&&!confirm('重新授权可能暂时中断 Tailscale 连接。请使用原账号和原网络，以免地址改变导致现有节点不可用。确定继续吗？'))return;
+  tail('reauth',body);
 }
 $('tailRefresh').onclick=()=>tail();
-$('reauth').onclick=()=>{
-  if(context.tail_pending||confirm('重新登录可能暂时中断 Tailscale 连接。请使用原账号并选择原网络，避免地址变化。确定继续吗？'))tail('reauth');
+$('tailWeb').onclick=()=>tailMode(false);
+$('tailByKey').onclick=()=>tailMode(true);
+$('reauth').onclick=()=>join('web');
+$('tailKeyPanel').onsubmit=e=>{e.preventDefault();join('key')};
+$('tailPaste').onclick=async()=>{
+  const session=generation;
+  try{
+    const value=(await navigator.clipboard.readText()).trim();
+    if(session!==generation||page!=='admin'||busy||$('tailKeyPanel').hidden||$('tailMethods').hidden)return;
+    if(!value||value.length>512)throw new Error();
+    $('tailKey').value=value;warn('');
+  }catch{
+    if(session===generation&&page==='admin'){$('tailKey').focus();warn('请在密钥框中长按粘贴，或按 Ctrl+V / ⌘V。')}
+  }
 };
 window.addEventListener('pagehide',()=>guide());
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
